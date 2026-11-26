@@ -8,6 +8,25 @@ Start repository work with `skills/mobilegamedev-gram/SKILL.md`. It is the defau
 
 Use `skills/toolsskills/small-steps/SKILL.md` as the default working style. Select another local specialist skill under `skills/` only when the user explicitly requests it or the task clearly requires that discipline.
 
+
+## Lightweight AI check
+
+Start user-facing repository work with one concise line:
+
+```text
+AI check: <1-5> — <brief reason>
+```
+
+Use the number to communicate scope and uncertainty, not confidence or effort:
+
+- `1`: clear read-only, documentation, or tiny isolated change.
+- `2`: clear narrow implementation with known ownership.
+- `3`: several related files or a decision that needs focused inspection.
+- `4`: cross-cutting behavior, new architecture, uncertain rendering/input behavior, or durable data changes.
+- `5`: a major product decision, irreversible/external action, or ambiguity that blocks safe progress.
+
+Follow with a concise plan, the skills and tools you expect to use, and whether the task is research/design with no code edits or a change that requires reading current project context. Do not add a long ritual or ask questions whose answers are already in the repository.
+
 ## Project Rules
 
 - Callofports is a local-first, single-player, mobile-first Android ship transport economy game.

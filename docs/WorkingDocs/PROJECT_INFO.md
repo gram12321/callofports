@@ -10,6 +10,11 @@ Verified checkout inventory and current project decisions. The root [readme.md](
 - `app/_layout.tsx` provides an Expo Router stack with React Native Paper's provider. `app/index.tsx` renders a blank white home screen.
 - Expo Go on Android must be compatible with SDK 54. Expo's Android download selector is at [expo.dev/go](https://expo.dev/go); see [Expo Go version mismatch guidance](https://docs.expo.dev/troubleshooting/expo-go-version-mismatch/).
 - Expo web is configured as an optional development preview, not a web release target. No Android device is currently attached for native verification.
+- The Android package identity remains the provisional `com.callofports.app`. `app.json` links the app to EAS project `@gram123/callofports` (`1b4c9985-b7a3-496a-a491-2cf7af2e8e4c`). `eas.json` defines an internal preview APK using EAS-managed remote credentials; Expo CLI reported that an Android keystore was created for this project. No credential material was copied into the repository.
+- `.github/workflows/android-apk.yml` is a manual-only (`workflow_dispatch`) GitHub Actions workflow. It pins Node 20 and Java 17, checks for Android SDK/NDK, runs `npm ci`, builds locally with the EAS `preview` profile, and uploads `callofports-android-apk` with a 30-day retention. These runner checks and build steps have not run on GitHub yet. The repository Actions secret `EXPO_TOKEN` is not configured, so an owner must add it before dispatch.
+- The GitHub repository is public. Workflow source and logs are visible; dispatch only from a trusted branch and do not print or commit tokens, keystores, or passwords. GitHub does not pass repository secrets to fork pull-request workflows. Artifact download requires a signed-in GitHub user with repository read access, even for a public repository.
+- Preserve access to the Expo project and its managed Android signing key. The application ID and signing identity must remain consistent for future APKs to update an existing installation; losing or replacing the key can prevent in-place updates. The APK is for direct installation and is not a Play Store release.
+- Signing continuity alone does not guarantee an update: Android requires the new APK's `versionCode` to be higher than the installed version. The workflow does not currently configure automatic version-code increments, so future update builds need an explicit version-code increase.
 
 ## Commands and verification
 
@@ -23,9 +28,14 @@ Verified checkout inventory and current project decisions. The root [readme.md](
 | `npm run typecheck` | Run TypeScript without emitting files. | Passed. |
 | `npx expo install --check` | Check Expo package compatibility. | Passed. |
 | `npx expo config --type public` | Resolve the public Expo configuration. | Passed. |
+| `npx eas-cli@latest project:info --non-interactive` | Confirm the linked EAS project. | Passed; project `@gram123/callofports`, ID `1b4c9985-b7a3-496a-a491-2cf7af2e8e4c`. |
+| `npx eas-cli@latest config -p android -e preview --json --non-interactive` | Resolve the Android preview profile. | Passed; internal APK using remote credentials. |
+| GitHub Actions `Build Callofports Android APK` | Manually build and upload a signed internal APK. | Workflow/profile are configured locally; no GitHub run yet. Requires repository secret `EXPO_TOKEN`. |
 
 `npm audit` reported 17 dependency advisories (12 moderate and 5 high). One runtime-relevant high-severity path is `expo-router` → `query-string` → `decode-uri-component`. npm's recommended router fix requires a major Expo SDK change, and the safety of an override was not established, so no automatic fix or override was applied. No app fix is claimed. There is no test or release-build script in `package.json`.
 
 The Android JavaScript bundle compiled 1,293 modules and returned HTTP 200. The web preview mounted one blank root with no console or page errors. These checks confirm bundle compilation and the web route only; native rendering on an Android device remains unverified because no device is attached. The Expo development server was stopped after the smoke check.
+
+Expo project linking and remote Android signing credential creation were performed for the EAS project above. The GitHub `EXPO_TOKEN` secret is still absent. Independent workflow review confirmed the configured GitHub runner image has the expected Android SDK/NDK paths, and a Node YAML parser validated the manual trigger and required workflow settings. No GitHub Actions run has exercised those runner checks or produced an APK. No artifact download, Android install, or native launch has been verified. GitHub's default artifact retention can vary by repository settings, but this workflow explicitly sets 30 days. See the root [readme.md](../../readme.md#download-an-android-preview-apk) for owner setup and download steps.
 
 Update this page only from verified repository contents. Do not infer modules, routes, scripts, app versions, or release configuration from the stack choice.
