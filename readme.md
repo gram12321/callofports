@@ -1,6 +1,6 @@
 ﻿# Callofports
 
-Callofports is a mobile-first, local-first, single-player Android ship transport economy simulation. The current app is a blank Expo scaffold; gameplay is not implemented yet.
+Callofports is a mobile-first, local-first, single-player Android ship transport economy simulation. The first in-memory ship purchase and cargo delivery loop is implemented in the home screen.
 
 ## Approved direction
 
@@ -11,9 +11,9 @@ Callofports is a mobile-first, local-first, single-player Android ship transport
 - Defer accounts, backend services, cloud sync, iOS, and web release unless explicitly approved.
 - When a persisted shape changes, version the current save deliberately; older saves may be discarded. Do not add compatibility or migration layers unless explicitly approved.
 
-These are project direction decisions, not evidence that the app or any specific gameplay system exists. See [project status](docs/WorkingDocs/PROJECT_INFO.md), [design direction](docs/WorkingDocs/design.md), [shared terms](docs/WorkingDocs/CONTEXT.md), and [development research](docs/WorkingDocs/research/documentation-and-tools.md).
+These stack and release decisions do not substitute for implementation evidence. The current implemented loop is tracked in [project status](docs/WorkingDocs/PROJECT_INFO.md) and [gameflow](docs/WorkingDocs/gameflow.md). See [design direction](docs/WorkingDocs/design.md), [shared terms](docs/WorkingDocs/CONTEXT.md), and [development research](docs/WorkingDocs/research/documentation-and-tools.md).
 
-## Run the blank app
+## Run the app
 
 Install dependencies and start Expo:
 
@@ -24,7 +24,7 @@ npm start
 
 Open the QR code with Expo Go on an Android phone. This app uses Expo SDK 54, so install an Expo Go version compatible with SDK 54 if prompted; Expo provides the Android SDK 54 build at [expo.dev/go](https://expo.dev/go). See Expo's [Expo Go version mismatch guidance](https://docs.expo.dev/troubleshooting/expo-go-version-mismatch/). Native on-device rendering has not yet been checked because no Android device is attached.
 
-For an Android device connected to the development computer, `npm run android` starts Expo targeting Android. `npm run web` starts the optional web development preview; it is for development checks and is not a web release target. Run `npm run typecheck` for the TypeScript check. The blank white home screen rendered in the web preview; the Android JavaScript bundle also compiled successfully. The `npm start` script was also run and started Metro successfully. The `npm run web` wrapper script itself has not been run directly.
+For an Android device connected to the development computer, `npm run android` starts Expo targeting Android. `npm run web` starts the optional web development preview; it is for development checks and is not a web release target. Run `npm run typecheck` for the TypeScript check. Earlier web-preview and Android-bundle checks verified only the former blank screen; the gameplay screen has not yet been checked on a device or in a running preview. The `npm start` script was also run and started Metro successfully. The `npm run web` wrapper script itself has not been run directly.
 
 ## Documentation ownership
 
