@@ -15,9 +15,9 @@ best-practices/supabase-best-practices/
     *.md               # Detailed rules with incorrect/correct SQL
 ```
 
-## Role In This Project
+## Role In The Project
 
-Use this skill only after `../../mobilegamedev-gram/SKILL.md` establishes that the user has approved a concrete cloud requirement. It then applies Supabase/Postgres guidance to the approved cloud boundary; it does not apply to normal local saves or game progression.
+Use this skill only after `../../mobilegamedev-gram/SKILL.md` establishes that the user has approved a concrete cloud requirement. It applies Supabase/Postgres guidance to that approved boundary; it does not apply to local saves or normal game progression.
 
 ## Rule Categories
 

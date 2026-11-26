@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Callofports",
+    "slug": "callofports",
+    "version": "0.1.0",
+    "scheme": "callofports",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "com.callofports.app"
+    },
+    "plugins": ["expo-router"]
+  }
+}

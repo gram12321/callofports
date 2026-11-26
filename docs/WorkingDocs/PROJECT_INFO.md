@@ -1,46 +1,31 @@
-# Project Information
+﻿# Project Information
 
-Verified repository facts. Documentation ownership is defined in the root [readme.md](../../readme.md); product choices are in [design.md](design.md), mechanics in [gameflow.md](gameflow.md), and relationships in [VariableRelationshipMap.md](VariableRelationshipMap.md).
+Verified checkout inventory and current project decisions. The root [readme.md](../../readme.md) defines documentation ownership.
 
-## Status
+## Current status
 
-- Stage: pre-alpha foundation.
-- Product: single-player, mobile-first native Android game.
-- Implemented domains: local profile/company saves, tutorial onboarding, facilities and production (including selectable land footprints, independently progressing no-input recipe outputs, staffing, wages, Staff Quality, hiring/firing/training, and production-maintenance allocation), inventory/markets/quality, Finance/loans, customer orders, research, achievements, prestige, grants, repairs, and IndustriPedia.
-- Facility presentation: the Facility screen owns a virtualized compact overview and directly selects its game data; opening a facility mounts its one detailed workspace.
-- Deferred: offline catch-up, cloud/accounts, iOS/web release, and workforce systems beyond current staffing and repair automation.
+- The checkout contains a blank Expo Router application scaffold, project documentation, agent guidance, and skills. Gameplay is not implemented.
+- `package.json` and `package-lock.json` define the runtime dependencies. The installed versions include Expo 54.0.38, Expo Router 6.0.24, React Native 0.81.5, React Native Paper 5.15.5, Zustand 5.1.0, and Expo SQLite 16.0.10.
+- The selected stack is now present in the app scaffold: Expo, React Native, TypeScript, Expo Router, React Native Paper, Zustand, and Expo SQLite.
+- `app/_layout.tsx` provides an Expo Router stack with React Native Paper's provider. `app/index.tsx` renders a blank white home screen.
+- Expo Go on Android must be compatible with SDK 54. Expo's Android download selector is at [expo.dev/go](https://expo.dev/go); see [Expo Go version mismatch guidance](https://docs.expo.dev/troubleshooting/expo-go-version-mismatch/).
+- Expo web is configured as an optional development preview, not a web release target. No Android device is currently attached for native verification.
 
-## Code Size
+## Commands and verification
 
-Measured 2026-08-23 from the working tree:
+| Command | Purpose | Status |
+|---|---|---|
+| `npm install` | Install locked dependencies. | Completed; 804 packages installed. |
+| `npm ci` | Reproduce the locked dependency installation from `package-lock.json`. | Recommended for a clean install; not directly run in this task. |
+| `npm start` | Start the Expo development server for Expo Go. | Passed; started Metro on localhost:8081 with `CI=1`. |
+| `npm run android` | Start Expo targeting an attached Android device. | Script is defined but not run; no Android device is attached. |
+| `npm run web` | Start the optional web development preview. | Script is defined but not run directly. The web route was verified using the Expo server; this is a development preview, not a release target. |
+| `npm run typecheck` | Run TypeScript without emitting files. | Passed. |
+| `npx expo install --check` | Check Expo package compatibility. | Passed. |
+| `npx expo config --type public` | Resolve the public Expo configuration. | Passed. |
 
-- Application (`app/`, `game/`, `ui/`, root helpers): 15,805 non-empty TypeScript lines in 124 files.
-- Tests (`tests/`): 3,093 lines in 22 files.
-- Total: 18,898 lines in 146 files; excludes docs, skills, lockfiles, and generated output.
+`npm audit` reported 17 dependency advisories (12 moderate and 5 high). One runtime-relevant high-severity path is `expo-router` → `query-string` → `decode-uri-component`. npm's recommended router fix requires a major Expo SDK change, and the safety of an override was not established, so no automatic fix or override was applied. No app fix is claimed. There is no test or release-build script in `package.json`.
 
-## Stack and Shape
+The Android JavaScript bundle compiled 1,293 modules and returned HTTP 200. The web preview mounted one blank root with no console or page errors. These checks confirm bundle compilation and the web route only; native rendering on an Android device remains unverified because no device is attached. The Expo development server was stopped after the smoke check.
 
-- Expo SDK 54, React Native, TypeScript, Expo Router, React Native Paper, Zustand, Expo SQLite, and Vitest.
-- No cloud backend. Public barrels: `game/core/index.ts`, `game/index.ts`, `ui/index.ts`.
-
-```text
-app/                  Expo Router screens/providers
-ui/dashboard/         Views, components, and presentation helpers
-game/                 Rules, catalogues, state, time, and persistence
-tests/                Domain and economy checks
-tools/                Economy-report wrapper
-.github/workflows/    Manual Android APK workflow
-docs/WorkingDocs/     Canonical working documentation
-theme.ts              Shared Paper theme/tokens
-```
-
-## Routes and Commands
-
-- `/`: local player/company selection, then Company, People, Inventory, Facility, Finance, Sales, Research, Profile, Settings, Achievements, IndustriPedia, and the Leaderboard placeholder. Admin is development-only.
-- `npm run start`: Expo Go server. `npm run android`: optional emulator. `npm run web`: browser layout aid.
-- `npm run typecheck`: TypeScript check. `npm test`: Vitest suite. `npm run economy:report`: generate economy evidence.
-
-## Android Distribution
-
-- `eas.json` `preview` creates a directly installable APK; the provisional application ID is `com.industriclicker.facilities`.
-- `npx eas-cli@latest build --platform android --profile preview` runs the build. `.github/workflows/android-apk.yml` runs a manual local build with `EXPO_TOKEN` and uploads the APK.
+Update this page only from verified repository contents. Do not infer modules, routes, scripts, app versions, or release configuration from the stack choice.

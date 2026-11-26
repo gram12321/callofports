@@ -1,11 +1,11 @@
 ---
 name: supabase-best-practices
-description: Use only after Industri Clicker explicitly adopts Supabase for an approved cloud feature, such as backup, cross-device sync, accounts, or server-owned data.
+description: Use only after Callofports explicitly adopts Supabase for an approved cloud feature, such as backup, cross-device sync, accounts, or server-owned data.
 ---
 
 # Supabase Best Practices
 
-Supabase is deferred for Industri Clicker. This skill applies only after the user approves a concrete cloud requirement; local single-player saves belong in Expo SQLite.
+Supabase is deferred. This skill applies only after the user approves a concrete cloud requirement; local-first game saves belong in Expo SQLite.
 
 ## Use When
 
@@ -22,7 +22,7 @@ Supabase is deferred for Industri Clicker. This skill applies only after the use
 
 - Keep Supabase access in dedicated adapters; UI components and pure game logic do not call it directly.
 - Keep local gameplay responsive and authoritative while offline. Define sync ownership, conflict behavior, and failure handling before implementing cloud writes.
-- Use explicit player/save/profile ownership only if the approved feature requires identity. Do not inherit company-scoping terminology or old schemas.
+- Define explicit player/save ownership only if the approved feature requires identity. Do not reuse unrelated project schemas or ownership assumptions.
 - Use migrations, constraints, indexes, prepared/parameterized queries, least privilege, and RLS when they apply.
 - Keep SQL examples and detailed Postgres guidance in `references/`; consult the smallest relevant reference file.
 

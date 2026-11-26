@@ -167,5 +167,5 @@ Before submitting a reference:
 - [ ] Comments explain _why_, not _what_
 - [ ] Trade-offs mentioned if applicable
 - [ ] Reference links included
-- [ ] `npm run validate` passes
-- [ ] `npm run build` generates correct output
+- [ ] Run applicable validation commands only when they are defined by the relevant skill or tool package.
+- [ ] Run a build check only when the relevant skill or tool package defines one and generated output needs verification; do not assume a local package or script exists.

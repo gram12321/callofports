@@ -1,6 +1,6 @@
 ---
 name: tdd-gram
-description: Use for approved Industri Clicker behavior changes, bug fixes, or refactors when the user requests TDD or a fail-first test cycle is practical.
+description: Use for approved Callofports behavior changes, bug fixes, or refactors when the user requests TDD or a fail-first test cycle is practical.
 ---
 
 # TDD Gram
@@ -9,7 +9,7 @@ description: Use for approved Industri Clicker behavior changes, bug fixes, or r
 
 Test first. Watch it fail for the expected reason. Implement only enough code to pass. Refactor only while green.
 
-Use for game-engine, tick, persistence, state, and behavior changes when a focused test seam exists. Ask the human before applying it to throwaway prototypes, generated code, config-only changes, or truly untestable native setup. Exploration is allowed, but throw it away before starting TDD.
+Use for game-rule, simulation, persistence, state, and behavior changes when a focused test seam exists. Ask the human before applying it to throwaway prototypes, generated code, config-only changes, or truly untestable native setup. Exploration is allowed, but throw it away before starting TDD.
 
 Iron law: no production behavior without a failing test first. Code written first is not trusted; delete it and reimplement from tests.
 
@@ -18,7 +18,7 @@ Iron law: no production behavior without a failing test first. Code written firs
 Before coding:
 
 - Confirm the public interface and priority behaviors with the human.
-- Use the project's domain language, glossary, and current docs.
+- Use the project's domain language and current authoritative docs when they exist.
 - List observable behaviors, not implementation steps.
 - Design small, deep interfaces: few methods, simple params, complexity hidden inside.
 - Do not write all tests first. Work in vertical slices: one test, one implementation, repeat.
@@ -43,7 +43,7 @@ Good tests read like specifications:
 - Clear name, one logical assertion, stable under internal refactor.
 - Bug fixes start with a regression test.
 
-Example: "does not apply an action when its resource cost is unavailable" calls the public game command and asserts unchanged state plus the expected result.
+Example: "does not accept a transport action when its required funds are unavailable" calls a public game command and asserts unchanged state plus the expected result.
 
 Bad tests reveal implementation:
 

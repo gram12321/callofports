@@ -1,11 +1,11 @@
 ---
 name: js-ts-best-practices
-description: Use for TypeScript game-engine, Expo/React Native, Zustand, Expo SQLite, shared-type, and safe-refactor work in Industri Clicker.
+description: Use for Callofports TypeScript game rules, Expo/React Native UI, Zustand state, Expo SQLite persistence, shared types, and safe refactoring.
 ---
 
 # TypeScript Best Practices
 
-Use this skill for TypeScript implementation after `../../mobilegamedev-gram/SKILL.md` establishes scope. Follow the actual Expo project layout once scaffolded; do not import assumptions from prior web projects.
+Use this skill for TypeScript implementation after `../../mobilegamedev-gram/SKILL.md` establishes scope. Follow verified project structure; do not invent modules or import assumptions from unrelated projects.
 
 ## Use When
 
@@ -16,11 +16,11 @@ Use this skill for TypeScript implementation after `../../mobilegamedev-gram/SKI
 
 ## Rules
 
-- Keep engine calculations deterministic and independent from React Native, Zustand, SQLite, and display formatting.
+- Keep ship, route, cargo, and economy calculations deterministic and independent from React Native, Zustand, SQLite, and display formatting.
 - Keep UI components focused on rendering and commands; hooks/selectors adapt state to the UI.
 - Keep Zustand state explicit and local persistence behind dedicated Expo SQLite adapters.
 - Use explicit domain types, narrow unions, exhaustive handling, and type guards; avoid `any`.
-- Put tunable gameplay values in named constants or structured balance data.
+- Put code-owned domain catalogues, balance values, and deterministic configuration in the owning domain's named `*Constants.ts` module. Keep technical details local to their owning module.
 - Update shared types before consumers when a domain shape changes. Do not add legacy aliases, wrappers, or compatibility data shapes.
 - Avoid unnecessary exports and abstractions. Follow existing module boundaries instead of inventing barrels or folder conventions.
 - Supabase is not available by default. Use `../supabase-best-practices/SKILL.md` only after an approved backend task introduces it.
@@ -31,8 +31,8 @@ Use this skill for TypeScript implementation after `../../mobilegamedev-gram/SKI
 2. Read only the affected modules and their direct contracts.
 3. Make the smallest typed change that preserves the engine/UI/persistence separation.
 4. Add or update focused tests for player-visible behavior when mechanics change.
-5. Run the smallest relevant verification supplied by the scaffolded project.
+5. Run the smallest relevant verification available in the repository; confirm its command exists first.
 
 ## Verification
 
-Do not assume scripts before the Expo project exists. Once it does, run the focused type, unit, or UI check appropriate to the change; use `git diff --check` at handoff.
+Do not assume a package manager, script, test runner, or app scaffold exists. Inspect the repository, then run a focused check appropriate to the change; use `git diff --check` at handoff when applicable.

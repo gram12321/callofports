@@ -1,4 +1,4 @@
-# Industri Clicker Code Review Template
+# Callofports Code Review Template
 
 Use this format for a self-review or an explicitly requested independent review.
 
@@ -32,4 +32,4 @@ Use this format for a self-review or an explicitly requested independent review.
 <Whether the reviewed target meets the stated requirements, plus any conditions.>
 ```
 
-Review the native mobile boundaries: UI versus game logic, Zustand runtime state, Expo SQLite persistence, deterministic tick/catch-up rules, touch interaction, and documentation accuracy. Do not infer a defect from archived predecessor material.
+Review the native mobile boundaries: UI versus game logic, Zustand runtime state, Expo SQLite persistence, deterministic simulation and time policy, touch interaction, and documentation accuracy. Separate approved decisions from planned or implemented behavior; do not infer a defect from unrelated project material.

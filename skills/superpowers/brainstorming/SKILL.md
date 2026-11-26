@@ -1,6 +1,6 @@
 ---
 name: brainstorming
-description: Use when the user asks to explore Industri Clicker mechanics, economy, progression, UX options, or other unclear product requirements before implementation.
+description: Use when the user asks to explore Callofports ship transport, economy, progression, UX options, or other unclear product requirements before implementation.
 ---
 
 # Brainstorming
@@ -19,19 +19,19 @@ Explore a product decision with the user before implementation. This is an expli
 
 ## Workflow
 
-1. Read the smallest relevant project context: `readme.md`, `CONTEXT.md`, `design.md`, and `gameflow.md` when the topic affects mechanics or persistence.
-2. State the decision being explored and confirmed constraints: native Android, Expo/React Native, code-defined UI, local-first state, and no assumed backend.
+1. Read repository instructions and the smallest relevant current design or rule context, if present.
+2. State the decision being explored and confirmed constraints: native Android target, Expo/React Native stack, local-first state, and no assumed backend.
 3. Ask only the questions that cannot be answered from the repository. Ask one at a time when a choice materially changes the outcome.
 4. Present the smallest useful set of options with player impact, implementation impact, and a recommendation.
-5. Record durable approved decisions in `docs/WorkingDocs/design.md`; record mechanics, formulas, variables, ticks, or saves in their owning documents.
+5. Record durable approved decisions in the current design authority when requested or appropriate; record mechanics, formulas, state transitions, and saves in their owning documents.
 6. Do not implement, commit, create plans, use browser mockups, or dispatch agents unless the user separately asks for that work.
 
 ## Design Checks
 
-- Do not invent concrete resources, production chains, currencies, monetization, or offline rules before the user approves them.
+- Do not invent ships, routes, cargo rules, currencies, transport costs, progression, monetization, or offline rules before the user approves them.
 - Keep portrait-phone interaction, touch feedback, accessibility, and repeated-tap responsiveness in scope for UI decisions.
-- Keep formulas deterministic and game rules independent from UI and SQLite.
-- State unresolved choices explicitly rather than filling them with predecessor-project assumptions.
+- Keep formulas deterministic and game rules independent from UI and persistence.
+- State unresolved choices explicitly rather than filling them with assumptions from unrelated projects.
 
 ## Output
 

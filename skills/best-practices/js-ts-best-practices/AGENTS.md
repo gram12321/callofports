@@ -8,8 +8,8 @@ Read `SKILL.md` first. This directory is intentionally small: it provides langua
 |---|---|
 | TypeScript typing, service logic, module boundaries | `SKILL.md` |
 | Supabase/Postgres query or schema work | `../supabase-best-practices/SKILL.md` |
-| Repo-wide routing and completion rules | `../../mobilegamedev-gram/SKILL.md` |
+| Callofports routing and project boundaries | `../../mobilegamedev-gram/SKILL.md` |
 
 ## Current Repo Bias
 
-Prefer explicit shared types, named balance constants, pure TypeScript game logic, focused Zustand state, and narrow Expo SQLite persistence adapters.
+Prefer explicit shared types, named domain constants, pure deterministic TypeScript rules, focused Zustand state, and narrow Expo SQLite persistence adapters.

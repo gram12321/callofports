@@ -1,6 +1,6 @@
 # Supabase Best Practices
 
-Read `SKILL.md` first. This directory contains Supabase/Postgres performance, schema, security, and data-access guidance adapted to the project database layer.
+Read `SKILL.md` first. This directory contains reusable Supabase/Postgres performance, schema, security, and data-access guidance for an explicitly approved backend feature.
 
 ## Quick Navigation
 
@@ -20,4 +20,4 @@ Read `SKILL.md` first. This directory contains Supabase/Postgres performance, sc
 
 ## Current Repo Bias
 
-Supabase is deferred. When approved, keep cloud access in dedicated adapters, keep game logic/UI independent from it, and define explicit player/save ownership rather than importing prior-project terminology.
+Supabase is deferred. When approved, keep cloud access in dedicated adapters, keep game logic/UI independent from it, and define explicit player/save ownership for the approved feature.

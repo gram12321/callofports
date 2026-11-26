@@ -1,57 +1,39 @@
-# Industri Clicker
+﻿# Callofports
 
-Industri Clicker is a pre-alpha, single-player industrial clicker for native Android. It is mobile-first, local-first, deterministic, and built with code-defined UI rather than bespoke artwork.
+Callofports is a mobile-first, local-first, single-player Android ship transport economy simulation. The current app is a blank Expo scaffold; gameplay is not implemented yet.
 
-## Direction
+## Approved direction
 
-- Design portrait-phone interaction first; support touch, safe areas, text scaling, accessibility, and interrupted foreground play.
-- Keep game rules, formulas, progression, and tick processing deterministic and testable outside React Native.
-- Defer cloud services, accounts, offline catch-up, iOS, web release, and monetization until explicitly approved.
-- Treat predecessor-project material as archive only; current docs and code define this project.
+- Target Android first, with portrait-phone interaction as the baseline.
+- Use Expo, React Native, TypeScript, Expo Router, React Native Paper, Zustand, and Expo SQLite.
+- Keep React Native presentation, deterministic game rules, in-memory state, and SQLite access in separate ownership areas.
+- Keep code-owned domain catalogues, balance values, and deterministic configuration in the relevant domain's named `*Constants.ts` module.
+- Defer accounts, backend services, cloud sync, iOS, and web release unless explicitly approved.
+- When a persisted shape changes, version the current save deliberately; older saves may be discarded. Do not add compatibility or migration layers unless explicitly approved.
 
-Verified stack and repository facts live in [PROJECT_INFO.md](docs/WorkingDocs/PROJECT_INFO.md).
+These are project direction decisions, not evidence that the app or any specific gameplay system exists. See [project status](docs/WorkingDocs/PROJECT_INFO.md), [design direction](docs/WorkingDocs/design.md), [shared terms](docs/WorkingDocs/CONTEXT.md), and [development research](docs/WorkingDocs/research/documentation-and-tools.md).
 
-## Setup
+## Run the blank app
 
-```bash
-npm install
-npm run start
+Install dependencies and start Expo:
+
+```sh
+npm ci
+npm start
 ```
 
-Use Expo Go on a physical Android device. `npm run web` is for layout inspection and `npm run android` is an optional emulator shortcut. Android preview/build details live in [PROJECT_INFO.md](docs/WorkingDocs/PROJECT_INFO.md).
+Open the QR code with Expo Go on an Android phone. This app uses Expo SDK 54, so install an Expo Go version compatible with SDK 54 if prompted; Expo provides the Android SDK 54 build at [expo.dev/go](https://expo.dev/go). See Expo's [Expo Go version mismatch guidance](https://docs.expo.dev/troubleshooting/expo-go-version-mismatch/). Native on-device rendering has not yet been checked because no Android device is attached.
 
-## Architecture
+For an Android device connected to the development computer, `npm run android` starts Expo targeting Android. `npm run web` starts the optional web development preview; it is for development checks and is not a web release target. Run `npm run typecheck` for the TypeScript check. The blank white home screen rendered in the web preview; the Android JavaScript bundle also compiled successfully. The `npm start` script was also run and started Metro successfully. The `npm run web` wrapper script itself has not been run directly.
 
-```text
-React Native UI -> hooks/view models -> game commands/services -> Zustand -> SQLite adapters
-```
+## Documentation ownership
 
-- UI renders state and issues commands; it owns no rules, calculations, or database access.
-- Pure `game/` modules own formulas, catalogues, validation, tick order, and derived values.
-- Zustand owns active source-of-truth state. SQLite writes deliberate snapshots through domain-bounded `*Database.ts` adapters; there is no compatibility layer for obsolete saves.
-- Put tunable domain values and deterministic catalogues in the owning `*Constants.ts` module. Keep shared theme tokens in `theme.ts` and screen styles beside their screens.
-- Public barrels are `game/core/index.ts`, `game/index.ts`, and `ui/index.ts`; use leaf imports where a barrel would create a cycle.
+| Document | Owns |
+|---|---|
+| [CONTEXT.md](docs/WorkingDocs/CONTEXT.md) | Confirmed shared terms. |
+| [design.md](docs/WorkingDocs/design.md) | Approved product direction and open design questions. |
+| [gameflow.md](docs/WorkingDocs/gameflow.md) | Designed or implemented rules, ordering, state ownership, and persistence behavior, labeled by status. |
+| [PROJECT_INFO.md](docs/WorkingDocs/PROJECT_INFO.md) | Verified repository contents, stack decision, commands, and implementation status. |
+| [documentation-and-tools.md](docs/WorkingDocs/research/documentation-and-tools.md) | Comparative documentation and tooling practices, evidence, and recommendations. |
 
-## Validation
-
-- Docs: review links and stale terminology, then run `git diff --check`.
-- Code: use focused tests and `npm run typecheck`; run `npm test` and facility/recipe checks at cross-cutting or integration checkpoints. Focused Vitest execution is currently blocked by the repository's Windows `spawn EPERM` environment issue.
-- Do not start servers, create builds, or commit unless the task explicitly requires it.
-
-## Documentation
-
-| Document | Owns | Keep out |
-|---|---|---|
-| `CONTEXT.md` | Stable shared names and short definitions. | Formulas, relationships, product decisions, repo status. |
-| `design.md` | Durable player-facing direction and deferred decisions. | Exact formulas, tick/save mechanics, variable registers. |
-| `gameflow.md` | Rules, formulas, tick order, state ownership, and save lifecycle. | Full variable/dependency register, repo map, player rationale. |
-| `VariableRelationshipMap.md` | Variables, dependencies, commands, resource/facility relationships, and persistence mappings. | Player rationale, broad status, duplicate prose. |
-| `PROJECT_INFO.md` | Verified stack, repo shape, routes, commands, release setup, and implementation status. | Design authority and detailed mechanics. |
-| `AIDescriptions_coregame.md` | Compact agent orientation and links to the authorities above. | Authority for mechanics or implementation status. |
-| `AIpromt_docs.md` | Documentation-maintenance workflow. | Project facts already owned by the documents above. |
-| `AIpromt_codecleaning.md` | Behavior-preserving cleanup workflow. | Gameplay design and current implementation status. |
-| `handoffs/economy-balance.md` | Economy-report interpretation, parity checks, and balance workflow. | Runtime rule authority and duplicated catalogues. |
-| `versionlog.md` | Active reviewed history, limited to 300 lines. | Current rules; use `oldversionslog.md` for archived history. |
-| `oldversionslog.md` | Historical version entries moved from the active log. | New entries and current implementation guidance. |
-
-The README owns these boundaries. When a fact belongs in multiple documents, link to its owner instead of repeating it.
+Keep proposals, approved decisions, and implemented facts distinct. Verify implementation claims against source. Do not create version-history entries without a reviewed commit.

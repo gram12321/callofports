@@ -1,6 +1,6 @@
 ---
 name: requesting-code-review
-description: Use when the user explicitly requests a review of an Industri Clicker change, feature slice, branch, pull request, or implementation plan.
+description: Use when the user explicitly requests a review of a Callofports change, feature slice, branch, pull request, or implementation plan.
 ---
 
 # Requesting Code Review
@@ -17,11 +17,11 @@ Review the actual diff and requirements. This is an explicit quality workflow, n
 
 ## Project Checks
 
-- React Native UI must not own gameplay calculations or SQLite access.
-- Game rules, time progression, and catch-up behavior must be deterministic and testable outside UI.
-- Zustand is runtime state; Expo SQLite is deliberate local persistence. Supabase must not appear without an approved cloud requirement.
+- UI must not own gameplay calculations or persistence access.
+- Game rules and time progression must be deterministic and testable outside UI where practical.
+- Zustand is runtime state; Expo SQLite is deliberate local persistence. Supabase must not be introduced without an approved cloud requirement.
 - Player-facing UI must remain portrait-phone and touch-first.
-- Do not treat archived predecessor material as implementation evidence.
+- Separate approved decisions and plans from evidence in current source and checks. Do not treat unrelated project material as implementation evidence.
 
 ## Constraints
 

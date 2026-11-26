@@ -1,6 +1,6 @@
 ---
 name: verification-before-completion
-description: Use before reporting an Industri Clicker code, mechanics, UI, documentation, or branch task as complete when fresh evidence is needed.
+description: Use before reporting a Callofports code, mechanics, UI, documentation, or branch task as complete when fresh evidence is needed.
 ---
 
 # Verification Before Completion
@@ -12,10 +12,10 @@ Make completion claims proportionate to fresh evidence. Choose the smallest chec
 | Change | Minimum useful evidence |
 |---|---|
 | Documentation only | Read changed links and terminology; run `git diff --check`. |
-| Pure game rule or tick logic | Focused unit tests covering changed behavior and boundary cases. |
-| Zustand or SQLite persistence | Focused state/persistence test or a documented manual restore path once the scaffold exists. |
-| React Native UI | Narrow Android-emulator layout and affected touch interaction; physical Android check at meaningful checkpoints. |
-| Expo configuration or release work | The exact relevant Expo/build command after confirming it exists. |
+| Pure game rule or simulation logic | Focused tests covering changed behavior and boundary cases, when a relevant test setup exists. |
+| Runtime state or SQLite persistence | Focused state/persistence check or a documented manual restore path, when supported by the repository. |
+| React Native UI | Narrow Android layout and affected touch interaction on an appropriate device or emulator. |
+| App configuration or release work | The exact relevant command after confirming it exists. |
 | Branch or pull-request work | Review the actual diff and user-requested verification. |
 
 ## Workflow
@@ -27,6 +27,6 @@ Make completion claims proportionate to fresh evidence. Choose the smallest chec
 
 ## Constraints
 
-- Do not assume `npm test`, a typecheck script, a build command, or an Expo project exists before scaffolding.
+- Do not assume a package manager, test runner, typecheck script, build command, or app scaffold exists; inspect the repository first.
 - Do not run broad checks, start a server, create a build, commit, push, or open a pull request unless the task or user authorizes it.
 - Do not call a task complete when required verification is unavailable; state the remaining gap instead.

@@ -1,6 +1,6 @@
 ---
 name: systematic-debugging
-description: Use as the default Industri Clicker debugging workflow for bugs, test failures, regressions, build failures, and unexpected Android or game-state behavior.
+description: Use as the default Callofports debugging workflow for bugs, test failures, regressions, build failures, and unexpected Android or game-state behavior.
 ---
 
 # Systematic Debugging
@@ -10,17 +10,17 @@ Find evidence for the root cause before changing behavior. A narrow fix is only 
 ## Workflow
 
 1. **Reproduce:** capture the player action or system event, current state, time/background conditions, expected result, actual result, and error output.
-2. **Inspect ownership:** trace the path through React Native UI, command, pure game logic, Zustand state, and Expo SQLite only as relevant. Review recent local changes and existing working examples.
+2. **Inspect ownership:** trace the path through UI, command, pure game logic, runtime state, and persistence only as relevant. Review recent local changes and examples that exist in the repository.
 3. **Form one falsifiable hypothesis:** state what evidence would confirm or reject it. Change or instrument one variable at a time.
 4. **Test the cause:** use the smallest focused test, fixture, emulator path, or log needed to distinguish the hypothesis.
-5. **Fix and protect:** create a regression test when a real seam exists, make the smallest root-cause fix, rerun the original reproduction, and remove temporary instrumentation.
+5. **Fix and protect:** create a regression test when a real seam exists and a test is appropriate, make the smallest root-cause fix, rerun the original reproduction, and remove temporary instrumentation.
 
 ## Project Checks
 
-- For game bugs, inspect deterministic formulas, rounding, caps, command validation, tick ordering, and elapsed-time catch-up.
+- For game bugs, inspect deterministic formulas, rounding, caps, command validation, simulation ordering, and elapsed-time behavior.
 - For repeated-tap or UI bugs, inspect render frequency, command de-duplication, selector behavior, and touch feedback.
 - For persistence bugs, inspect save boundaries, snapshot validity, restore behavior, and device-clock assumptions before changing SQLite code.
-- For native UI bugs, verify the Android Emulator path; Expo web is only a development aid.
+- For native UI bugs, verify the affected behavior on Android. A web preview cannot prove native behavior.
 
 ## Escalation
 

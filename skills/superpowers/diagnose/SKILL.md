@@ -1,6 +1,6 @@
 ---
 name: diagnose
-description: Use for an intermittent, performance-heavy, or otherwise difficult Industri Clicker defect after baseline debugging has not isolated the cause.
+description: Use for an intermittent, performance-heavy, or otherwise difficult Callofports defect after baseline debugging has not isolated the cause.
 ---
 
 # Diagnose
@@ -11,11 +11,11 @@ Use a repeatable feedback loop to isolate hard defects. Start with `../systemati
 
 Prefer the narrowest reliable signal:
 
-1. A focused pure-TypeScript unit or integration test for a game rule, tick, catch-up calculation, selector, or persistence adapter.
+1. A focused test for a game rule, simulation step, elapsed-time calculation, selector, or persistence adapter, if the repository provides a suitable test seam.
 2. A controlled fixture or replay of the affected game state.
-3. Expo logs and a focused Android Emulator interaction path.
+3. Runtime logs and a focused Android device or emulator interaction path.
 4. A physical Android-device reproduction at a meaningful checkpoint.
-5. A small benchmark/profiler measurement for repeated taps, rerenders, SQLite writes, or tick performance.
+5. A small benchmark/profiler measurement for repeated input, rerenders, SQLite writes, or simulation performance.
 6. `git bisect` only when a known commit range and automated feedback loop exist.
 
 Do not use Expo web or browser DOM automation as proof of native Android behavior.
@@ -30,7 +30,7 @@ Do not use Expo web or browser DOM automation as proof of native Android behavio
 
 ## Project Focus
 
-Check first for stale/derived state mistakes, repeated-tap behavior, tick ordering, elapsed-time catch-up, rounding/caps, Zustand selector churn, and save-boundary errors. Keep UI rendering, game rules, state, and SQLite adapters separate while diagnosing.
+Check likely ownership boundaries first: stale or derived state, repeated-input behavior, simulation ordering, elapsed-time policy, rounding/caps, Zustand selector churn, and save boundaries. Keep UI rendering, game rules, runtime state, and SQLite adapters separate while diagnosing.
 
 ## Stop Conditions
 
