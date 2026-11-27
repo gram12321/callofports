@@ -1,4 +1,4 @@
-﻿# Product Direction
+# Product Direction
 
 This document records confirmed direction and open questions. It does not specify unapproved gameplay or claim implementation.
 
@@ -10,7 +10,8 @@ This document records confirmed direction and open questions. It does not specif
 - Keep presentation, deterministic game rules, in-memory state, and database access in separate ownership areas.
 - Defer backend services, accounts, cloud sync, iOS, and web release unless explicitly approved.
 - Deliberately version changed persisted shapes; older saves may be discarded unless a migration is explicitly approved.
+- Use a stylized browser world map with PixiJS and automatic water routing, supplemented by manually defined narrow passages where necessary. Gameplay voyages use the route distance and player-controlled game clock. Port connections are approximate, with exceptions where needed; use kilometres and km/h, and exclude cargo below 5 km. This prototype does not establish a web release or resolve the eventual Android integration.
 
 ## Open design questions
 
-The player loop, ports and ships, cargo, routes, time progression, economy rules, progression, visual direction, save boundaries, and interruption/resume behavior have not been established here. Define and approve those choices before describing them as product decisions or implementation requirements.
+The player loop, ports and ships, cargo, gameplay routes, time progression, economy rules, progression, save boundaries, and interruption/resume behavior have not been established here. Define and approve those choices before describing them as product decisions or implementation requirements.

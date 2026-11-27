@@ -1,6 +1,8 @@
-﻿# Callofports
+# Callofports
 
-Callofports is a mobile-first, local-first, single-player Android ship transport economy simulation. The first in-memory ship purchase and cargo delivery loop is implemented in the home screen.
+Callofports is a mobile-first, local-first, single-player Android ship transport economy simulation. The in-memory ship purchase and cargo delivery loop includes player-controlled time and a browser gameplay map on the home screen.
+
+The browser gameplay map uses PixiJS and follows the active voyage. A separate route explorer remains available at `/world-map`. See [gameflow](docs/WorkingDocs/gameflow.md) for its data and limitations.
 
 ## Approved direction
 

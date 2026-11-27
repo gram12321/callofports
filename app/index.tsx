@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, Divider, IconButton, Surface, Text } from 'react-native-paper';
-import { CARGO_TYPES, PORTS, SHIP_PRICE, TIME_ADVANCE_HOURS, VESSEL_SPEED_KNOTS } from '../game/core/gameConstants';
+import { CARGO_TYPES, PORTS, SHIP_PRICE, TIME_ADVANCE_HOURS, VESSEL_SPEED_KMH } from '../game/core/gameConstants';
 import { useGameStore } from '../game/state/useGameStore';
 import { CargoBoard, TopBar } from '../ui';
+import { GameplayMap } from '../map/GameplayMap';
 
 const palette = { background: '#eef4f3', ink: '#142b35', muted: '#63777c', sea: '#0b7776', paleSea: '#dcefed', gold: '#f2b653', white: '#ffffff' };
 const money = (amount: number) => `€${amount.toLocaleString()}`;
@@ -15,6 +16,10 @@ const formatDuration = (hours: number) => {
 };
 
 export default function IndexScreen() {
+  const routeStatus = useGameStore((state) => state.routeStatus);
+  const routeMessage = useGameStore((state) => state.routeMessage);
+  const initializeRoutes = useGameStore((state) => state.initializeRoutes);
+  useEffect(() => { void initializeRoutes(); }, [initializeRoutes]);
   const [advanceHours, setAdvanceHours] = useState(TIME_ADVANCE_HOURS);
   const cash = useGameStore((state) => state.cash);
   const hasShip = useGameStore((state) => state.hasShip);
@@ -31,6 +36,8 @@ export default function IndexScreen() {
   const currentPort = PORTS.find((port) => port.id === shipPort)!;
   const destination = activeCargo ? PORTS.find((port) => port.id === activeCargo.destination) : undefined;
 
+  if (routeStatus !== 'ready') return <View style={styles.content}><Text>{routeStatus === 'error' ? routeMessage : 'Preparing sea routes?'}</Text>{routeStatus === 'error' && <Button onPress={() => void initializeRoutes()}>Retry</Button>}</View>;
+
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <TopBar cash={cash} elapsedGameHours={elapsedGameHours} />
@@ -42,24 +49,25 @@ export default function IndexScreen() {
           <Button mode="contained" buttonColor={palette.sea} textColor={palette.white} compact onPress={() => advanceTime(advanceHours)}>Advance</Button>
         </View>
       </Surface>
+      <GameplayMap />
+      {!!routeMessage && <Text>{routeMessage}</Text>}
       <View style={styles.sectionHeading}><View><Text style={styles.sectionTitle}>Your vessel</Text><Text style={styles.sectionHint}>One ship. Endless routes.</Text></View><Text style={styles.stepLabel}>{hasShip ? 'READY' : 'STEP 01'}</Text></View>
       <Card style={styles.shipCard} mode="contained"><Card.Content style={styles.shipContent}>
         <View style={styles.shipIcon}><Text style={styles.shipEmoji}>🚢</Text></View>
-        <View style={styles.shipInfo}><Text style={styles.shipName}>Coastal Trader</Text><Text style={styles.shipDetails}>{hasShip ? `${voyageHoursRemaining === null ? `At ${currentPort.city}` : 'Underway'} · ` : 'Starter cargo vessel · '}2,000 t · {VESSEL_SPEED_KNOTS} kn</Text></View>
+        <View style={styles.shipInfo}><Text style={styles.shipName}>Coastal Trader</Text><Text style={styles.shipDetails}>{hasShip ? `${voyageHoursRemaining === null ? `At ${currentPort.city}` : 'Underway'} · ` : 'Starter cargo vessel · '}2,000 t · {VESSEL_SPEED_KMH} km/h</Text></View>
         {hasShip ? <View style={styles.statusDot} /> : <Button mode="contained" buttonColor={palette.sea} textColor={palette.white} compact onPress={purchaseShip}>{money(SHIP_PRICE)}</Button>}
       </Card.Content></Card>
       {activeCargo && (
         <Card style={styles.cargoCard} mode="contained"><Card.Content>
           <View style={styles.cargoTop}><View style={styles.cargoTypePill}><Text style={styles.cargoTypeText}>{CARGO_TYPES.find((cargo) => cargo.id === activeCargo.cargoType)?.name.toUpperCase()}</Text></View><Text style={styles.payout}>{money(activeCargo.payout)}</Text></View>
-          <View style={styles.destinationRow}><View style={styles.destinationPin} /><View style={styles.destinationDetails}><Text style={styles.destinationLabel}>DELIVER TO</Text><Text style={styles.destination}>{destination?.city} · {destination?.terminal}</Text></View><Text style={styles.distance}>{activeCargo.distanceNm} NM</Text></View>
-          <View style={styles.voyageInfo}><Text style={styles.voyageLabel}>VESSEL SPEED</Text><Text style={styles.voyageValue}>{VESSEL_SPEED_KNOTS} knots</Text><Text style={styles.voyageLabel}>{voyageHoursRemaining === null ? 'ESTIMATED TRAVEL' : 'TIME TO ARRIVAL'}</Text><Text style={styles.voyageValue}>{formatDuration(voyageHoursRemaining ?? activeCargo.distanceNm / VESSEL_SPEED_KNOTS)}</Text></View>
+          <View style={styles.destinationRow}><View style={styles.destinationPin} /><View style={styles.destinationDetails}><Text style={styles.destinationLabel}>DELIVER TO</Text><Text style={styles.destination}>{destination?.city} · {destination?.terminal}</Text></View><Text style={styles.distance}>{activeCargo.distanceKm.toFixed(1)} km</Text></View>
+          <View style={styles.voyageInfo}><Text style={styles.voyageLabel}>VESSEL SPEED</Text><Text style={styles.voyageValue}>{VESSEL_SPEED_KMH} km/h</Text><Text style={styles.voyageLabel}>{voyageHoursRemaining === null ? 'ESTIMATED TRAVEL' : 'TIME TO ARRIVAL'}</Text><Text style={styles.voyageValue}>{formatDuration(voyageHoursRemaining ?? activeCargo.distanceKm / VESSEL_SPEED_KMH)}</Text></View>
           {voyageHoursRemaining === null && <Button mode="contained" buttonColor={palette.sea} textColor={palette.white} style={styles.actionButton} contentStyle={styles.actionContent} onPress={depart}>Depart for {destination?.city}</Button>}
           {voyageHoursRemaining !== null && <Text style={styles.sailingHint}>Advance simulation time to move the vessel. Payment arrives at the destination.</Text>}
         </Card.Content></Card>
       )}
       <CargoBoard currentPort={shipPort} offers={offers} hasShip={hasShip} hasActiveCargo={activeCargo !== null} onAccept={takeCargo} />
       <View style={styles.notice}><View style={styles.noticeAccent} /><Text style={styles.noticeText}>{notice}</Text></View>
-      <View style={styles.footer}><Text style={styles.footerText}>ROTTERDAM</Text><Text style={styles.footerDot}>·</Text><Text style={styles.footerText}>ANTWERP</Text><Text style={styles.footerDot}>·</Text><Text style={styles.footerText}>HAMBURG</Text></View>
     </ScrollView>
   );
 }

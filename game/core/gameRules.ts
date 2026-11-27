@@ -3,24 +3,18 @@ import {
   INITIAL_RANDOM_SEED,
   OFFER_COUNT_PER_PORT,
   PORTS,
-  ROUTE_DISTANCE_NM,
   SHIP_PRICE,
   STARTING_CASH,
-  VESSEL_SPEED_KNOTS,
+  VESSEL_SPEED_KMH,
 } from './gameConstants';
-import type { CargoOffer, GameState, PortId } from './gameTypes';
+import type { CargoOffer, GameState, RouteCatalog } from './gameTypes';
 
 function nextRandom(seed: number): { value: number; seed: number } {
   const nextSeed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   return { value: nextSeed / 0x1_0000_0000, seed: nextSeed };
 }
 
-function routeDistance(origin: PortId, destination: PortId): number {
-  const key = [origin, destination].sort().join('-');
-  return ROUTE_DISTANCE_NM[key];
-}
-
-function createOffers(seed: number): { offers: CargoOffer[]; seed: number } {
+function createOffers(seed: number, routes: RouteCatalog): { offers: CargoOffer[]; seed: number } {
   const offers: CargoOffer[] = [];
   let currentSeed = seed;
 
@@ -30,7 +24,9 @@ function createOffers(seed: number): { offers: CargoOffer[]; seed: number } {
       const cargo = CARGO_TYPES[(portIndex + index) % CARGO_TYPES.length];
       const roll = nextRandom(currentSeed);
       currentSeed = roll.seed;
-      const distance = routeDistance(origin.id, destination.id);
+      const route = routes[`${origin.id}:${destination.id}`];
+      if (!route) continue;
+      const distance = route.distanceKm;
       const variation = 0.85 + roll.value * 0.3;
 
       offers.push({
@@ -38,7 +34,7 @@ function createOffers(seed: number): { offers: CargoOffer[]; seed: number } {
         origin: origin.id,
         destination: destination.id,
         cargoType: cargo.id,
-        distanceNm: distance,
+        distanceKm: distance,
         payout: Math.round(distance * cargo.baseRate * variation),
       });
     }
@@ -47,9 +43,10 @@ function createOffers(seed: number): { offers: CargoOffer[]; seed: number } {
   return { offers, seed: currentSeed };
 }
 
-export function createNewGame(): GameState {
-  const generated = createOffers(INITIAL_RANDOM_SEED);
+export function createNewGame(routes: RouteCatalog): GameState {
+  const generated = createOffers(INITIAL_RANDOM_SEED, routes);
   return {
+    routes,
     cash: STARTING_CASH,
     hasShip: false,
     shipPort: 'rotterdam',
@@ -98,7 +95,7 @@ export function startVoyage(state: GameState): GameState {
     return { ...state, notice: 'Your vessel is already underway.' };
   }
 
-  const travelHours = state.activeCargo.distanceNm / VESSEL_SPEED_KNOTS;
+  const travelHours = state.activeCargo.distanceKm / VESSEL_SPEED_KMH;
   return {
     ...state,
     voyageHoursRemaining: travelHours,
@@ -110,7 +107,7 @@ function completeDelivery(state: GameState): GameState {
   const delivered = state.activeCargo;
   if (!delivered) return state;
   const destination = PORTS.find((port) => port.id === delivered.destination);
-  const regenerated = createOffers(state.randomSeed);
+  const regenerated = createOffers(state.randomSeed, state.routes);
   return {
     ...state,
     cash: state.cash + delivered.payout,

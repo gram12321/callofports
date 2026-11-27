@@ -5,7 +5,7 @@ import { CARGO_TYPES, PORTS } from '../game/core/gameConstants';
 import type { CargoOffer, PortId } from '../game/core/gameTypes';
 
 type PortFilter = 'current' | 'all' | PortId;
-type SortField = 'origin' | 'destination' | 'cargoType' | 'distanceNm' | 'payout';
+type SortField = 'origin' | 'destination' | 'cargoType' | 'distanceKm' | 'payout';
 type SortDirection = 'asc' | 'desc';
 
 type CargoBoardProps = {
@@ -22,7 +22,7 @@ const columns: { field: SortField; label: string; width: `${number}%` }[] = [
   { field: 'origin', label: 'FROM', width: '19%' },
   { field: 'destination', label: 'TO', width: '19%' },
   { field: 'cargoType', label: 'CARGO TYPE', width: '24%' },
-  { field: 'distanceNm', label: 'DISTANCE', width: '17%' },
+  { field: 'distanceKm', label: 'DISTANCE', width: '17%' },
   { field: 'payout', label: 'PAYOUT', width: '21%' },
 ];
 
@@ -34,8 +34,8 @@ function getSortValue(offer: CargoOffer, field: SortField): string | number {
       return PORTS.find((port) => port.id === offer.destination)!.city;
     case 'cargoType':
       return CARGO_TYPES.find((cargo) => cargo.id === offer.cargoType)!.name;
-    case 'distanceNm':
-      return offer.distanceNm;
+    case 'distanceKm':
+      return offer.distanceKm;
     case 'payout':
       return offer.payout;
   }
@@ -185,7 +185,7 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, onAcc
               {index > 0 && <Divider style={styles.divider} />}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${origin.city} to ${destination.city}, ${cargo.name}, ${offer.distanceNm} nautical miles, ${money(offer.payout)}`}
+                accessibilityLabel={`${origin.city} to ${destination.city}, ${cargo.name}, ${offer.distanceKm.toFixed(1)} kilometres, ${money(offer.payout)}`}
                 accessibilityState={{ selected }}
                 onPress={() => setSelectedOfferId(offer.id)}
                 style={[styles.row, selected && styles.selectedRow]}
@@ -193,7 +193,7 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, onAcc
                 <Text style={[styles.cell, styles.portCell]} numberOfLines={2}>{origin.city}</Text>
                 <Text style={[styles.cell, styles.portCell]} numberOfLines={2}>{destination.city}</Text>
                 <Text style={[styles.cell, styles.cargoCell]} numberOfLines={2}>{cargo.name}</Text>
-                <Text style={[styles.cell, styles.distanceCell]}>{offer.distanceNm} nm</Text>
+                <Text style={[styles.cell, styles.distanceCell]}>{offer.distanceKm.toFixed(1)} km</Text>
                 <Text style={[styles.cell, styles.payoutCell]} numberOfLines={1}>{money(offer.payout)}</Text>
               </Pressable>
             </View>
