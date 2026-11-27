@@ -12,6 +12,7 @@ const DEFAULT_TIME_ADVANCE_HOURS = 6;
 export default function IndexScreen() {
   const routeStatus = useGameStore((state) => state.routeStatus);
   const routeMessage = useGameStore((state) => state.routeMessage);
+  const canResetSave = useGameStore((state) => Object.keys(state.routes).length > 0);
   const initializeRoutes = useGameStore((state) => state.initializeRoutes);
   useEffect(() => { void initializeRoutes(); }, [initializeRoutes]);
   const [advanceHours, setAdvanceHours] = useState(DEFAULT_TIME_ADVANCE_HOURS);
@@ -32,7 +33,15 @@ export default function IndexScreen() {
     Alert.alert('Reset game?', 'This will erase your saved game on this device.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Reset game', style: 'destructive', onPress: () => { void resetGame(); } }]);
   };
 
-  if (routeStatus !== 'ready') return <View style={styles.content}><Text>{routeStatus === 'error' ? routeMessage : 'Preparing sea routes?'}</Text>{routeStatus === 'error' && <Button onPress={() => void initializeRoutes()}>Retry</Button>}</View>;
+  if (routeStatus !== 'ready') {
+    return (
+      <View style={styles.content}>
+        <Text>{routeStatus === 'error' ? routeMessage : 'Preparing sea routes?'}</Text>
+        {routeStatus === 'error' && <Button onPress={() => void initializeRoutes()}>Retry</Button>}
+        {routeStatus === 'error' && canResetSave && <Button onPress={confirmReset}>Reset saved game</Button>}
+      </View>
+    );
+  }
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>

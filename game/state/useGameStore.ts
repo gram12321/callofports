@@ -27,6 +27,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     try {
       const { routes, unavailable } = await preparePortRoutes();
       if (!Object.keys(routes).length) throw new Error('No port routes could be prepared.');
+      set({ routes });
       const savedGame = await loadGameSave();
       set({ ...(savedGame ? { ...savedGame, routes } : createNewGame(routes)), routeStatus: 'ready', routeMessage: unavailable.length ? `Routes unavailable: ${unavailable.join(', ')}.` : '' });
     } catch (error) {
@@ -39,9 +40,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
   advanceTime: (hours) => set((state) => advanceTime(state, hours)),
   resetGame: async () => {
     const { routes, routeStatus } = get();
-    if (routeStatus !== 'ready') return;
+    if (routeStatus === 'loading' || !Object.keys(routes).length) return;
     await clearGameSave();
-    set(createNewGame(routes));
+    set({ ...createNewGame(routes), routeStatus: 'ready', routeMessage: '' });
   },
   setPortEconomy: (portId, economy) => set((state) => setPortEconomy(state, portId, economy)),
   setCountryEconomy: (country, economy) => set((state) => setCountryEconomy(state, country, economy)),

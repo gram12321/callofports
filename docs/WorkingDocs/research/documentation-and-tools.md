@@ -1,8 +1,8 @@
 ﻿# Documentation and Tooling Practices Research
 
-Status: comparative research and recommendations; no gameplay or implementation decision is made here.
+Status: historical comparative research. Current document ownership and maintenance is in [documentation-workflow.md](../documentation-workflow.md); this report is evidence, not project authority.
 
-## Current checkout
+## Checkout reviewed on 2026-11-26
 
 The pre-cleanup checkout had `readme.md`, root agent guidance, a skills tree, and inherited documents under `docs/`. It had no package manifest, app source, or tests. The assigned stack and product target come from the supplied project direction; there is no implementation evidence to support scripts, modules, app versions, mechanics, build workflows, or release setup.
 
@@ -26,14 +26,6 @@ The pre-cleanup checkout had `readme.md`, root agent guidance, a skills tree, an
 Before cleanup, `docs/plans/` contained six game-specific proposals (achievements, markets, prestige, research gates, customer sales, and login); `docs/WorkingDocs/` contained a game glossary, design and flow records, an implementation inventory, prompts, an economy brainstorm and handoff, performance and order audits, a variable map, and active/archive logs. These described mechanics and implementation absent from this checkout. They were stale project-specific authority, not Callofports history, so the plans, prompts, brainstorm, handoff, audits, relationship map, and logs were deleted. The current `docs/WorkingDocs/plans/2026-11-26-callofports-docs-tools.md` is separately maintained. No inherited release or design record was retained because no Callofports history or mechanics are implemented.
 
 The root `.github/` workflow inventory contained an inherited APK workflow whose required application inputs are absent; it was removed because it is not a current Callofports release process. The checkout also had no package manifest, app/test source, or standalone tools tree, so there were no runnable project commands or tool scripts to retain. Root instructions and skill text were assigned to a separate cleanup owner.
-
-## Recommendations
-
-1. Maintain a short README and the four small working documents linked there. Add a new owner only when a real decision or implementation creates a distinct information need.
-2. When mechanics are designed, record approved player-facing direction first; add rules and ordering to gameflow only when settled. Keep proposals visibly labeled and separate from verified behavior.
-3. When application code appears, inventory actual paths and scripts before expanding project information. For code changes, preserve boundaries between React Native presentation, pure deterministic rules, Zustand state, and Expo SQLite adapters.
-4. Decide time progression, event ordering, save boundaries, and interruption/resume semantics explicitly before implementation. Keep persistence versioning deliberate and do not add compatibility layers unless approved.
-5. Add focused checks and device workflows only when corresponding code/tooling exists. Do not retain a workflow whose required application inputs are absent.
 
 ## Evidence examined
 

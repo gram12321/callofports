@@ -2,12 +2,9 @@ import { Platform } from 'react-native';
 import { CARGO_TYPES, PORTS } from '../core/gameConstants';
 import type { GameState } from '../core/gameTypes';
 
-const SAVE_VERSION = 2;
-const WEB_SAVE_KEY = 'callofports.save.v2';
+const WEB_SAVE_KEY = 'callofports.save';
 const DATABASE_NAME = 'callofports.db';
-const TABLE_NAME = 'game_save_v2';
-
-type SaveEnvelope = { version: typeof SAVE_VERSION; state: GameState };
+const TABLE_NAME = 'game_save';
 
 function isCargoOffer(value: unknown): boolean {
   if (!value || typeof value !== 'object') return false;
@@ -53,27 +50,31 @@ function isGameState(value: unknown): value is GameState {
   if (!value || typeof value !== 'object') return false;
   const state = value as Partial<GameState>;
   return typeof state.routes === 'object' && state.routes !== null
-    && typeof state.cash === 'number'
+    && typeof state.cash === 'number' && Number.isFinite(state.cash)
     && typeof state.hasShip === 'boolean'
-    && typeof state.shipPort === 'string'
-    && typeof state.elapsedGameHours === 'number'
-    && typeof state.nextOfferRefreshAtHours === 'number'
+    && PORTS.some((port) => port.id === state.shipPort)
+    && typeof state.elapsedGameHours === 'number' && Number.isFinite(state.elapsedGameHours)
+    && typeof state.nextOfferRefreshAtHours === 'number' && Number.isFinite(state.nextOfferRefreshAtHours)
     && Array.isArray(state.offers) && state.offers.every(isCargoOffer)
     && (state.activeCargo === null || isCargoOffer(state.activeCargo))
     && isPortEconomyRecord(state.portEconomy)
     && isCountryEconomyRecord(state.countryEconomy)
-    && (state.voyageHoursRemaining === null || typeof state.voyageHoursRemaining === 'number')
-    && typeof state.randomSeed === 'number'
+    && (state.voyageHoursRemaining === null || (typeof state.voyageHoursRemaining === 'number' && Number.isFinite(state.voyageHoursRemaining)))
+    && typeof state.randomSeed === 'number' && Number.isFinite(state.randomSeed)
     && typeof state.notice === 'string';
 }
 
-function readSave(raw: string): GameState | null {
+function readSave(raw: string): GameState {
+  let state: unknown;
   try {
-    const envelope = JSON.parse(raw) as Partial<SaveEnvelope>;
-    return envelope.version === SAVE_VERSION && isGameState(envelope.state) ? envelope.state : null;
+    state = JSON.parse(raw);
   } catch {
-    return null;
+    throw new Error('Saved game data is malformed. Reset the save to start fresh.');
   }
+  if (!isGameState(state)) {
+    throw new Error('Saved game data is incompatible with the current game. Reset the save to start fresh.');
+  }
+  return state;
 }
 
 let databasePromise: ReturnType<typeof import('expo-sqlite').openDatabaseAsync> | undefined;
@@ -96,7 +97,7 @@ async function getDatabase() {
 export async function loadGameSave(): Promise<GameState | null> {
   if (Platform.OS === 'web') {
     const raw = globalThis.localStorage?.getItem(WEB_SAVE_KEY);
-    if (!raw) return null;
+    if (raw == null) return null;
     return readSave(raw);
   }
 
@@ -107,8 +108,7 @@ export async function loadGameSave(): Promise<GameState | null> {
 }
 
 export async function saveGame(state: GameState): Promise<void> {
-  const envelope: SaveEnvelope = { version: SAVE_VERSION, state };
-  const payload = JSON.stringify(envelope);
+  const payload = JSON.stringify(state);
   return enqueuePersistence(async () => {
     if (Platform.OS === 'web') {
       globalThis.localStorage?.setItem(WEB_SAVE_KEY, payload);

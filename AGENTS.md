@@ -36,7 +36,7 @@ Follow with a concise plan, the skills and tools you expect to use, and whether 
 - As code is organized, put code-owned domain catalogues, balance values, and deterministic game configuration in that domain's named `*Constants.ts` module. Keep technical implementation details, such as numerical tolerances and SQLite identifiers, local to their owning module.
 - As public module surfaces are established, use `game/core/index.ts`, `game/index.ts`, and `ui/index.ts` as public barrel surfaces. Prefer wildcard re-exports there; keep internal leaf imports when a barrel would create a dependency cycle.
 - Cloud/backend services, accounts, web release, and iOS release are deferred. Do not add them without explicit approval.
-- Do not add backward-compatibility layers for code, local-save shapes, tables, or persistence keys. When a persisted shape changes, deliberately version it and allow older saves to be discarded unless the user explicitly approves a migration.
+- This is early development and the game is not live. Do not add save versions, backward-compatibility layers, migrations, legacy fallbacks, or versioned persistence keys/tables. Data loss from an incompatible save is acceptable. Read and write only the current save shape; if stored data is malformed or incompatible, fail visibly or deliberately reset it. Never silently load defaults while leaving an incompatible save in place.
 - Do not commit, push, launch a development server, create a release build, or run broad verification unless the user explicitly asks or the task clearly justifies it.
 - Choose verification by impact: run focused tests for the files or behavior changed. Do not run the full test suite for every change; reserve it for cross-cutting work, changes affecting many domains, or an integration/release checkpoint.
 - Use focused verification and report only checks that actually ran.
@@ -44,3 +44,5 @@ Follow with a concise plan, the skills and tools you expect to use, and whether 
 ## Documentation
 
 Read the smallest relevant context from `readme.md` and `docs/WorkingDocs/`. `docs/WorkingDocs/CONTEXT.md` is the canonical domain glossary.
+
+For documentation changes, use `skills/toolsskills/documentation-maintenance/SKILL.md` and follow `docs/WorkingDocs/documentation-workflow.md` for fact ownership. For behavior-preserving code cleanup, use `skills/toolsskills/code-cleanup/SKILL.md`.

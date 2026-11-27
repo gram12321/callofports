@@ -1,0 +1,141 @@
+# Callofports Version Log
+
+## Instructions for AI agents
+
+This file records meaningful, reviewed Callofports changes for release history. Do not update it during routine implementation or documentation work. Update it only when the user explicitly requests a version-log update or release workflow. The human owns commits unless they explicitly authorize otherwise; do not create or amend commits as part of maintaining this log.
+
+Use committed changes as evidence. Review each included commit's patch with `git show --no-color <commit>` and verify every behavior claim against the changed files. Do not infer functionality from commit subjects. Include only meaningful features, refactors, balancing changes, architecture changes, major fixes, or substantial documentation restructures. Skip routine cleanup, formatting, and minor wording changes.
+
+Put newest entries immediately below these instructions, in reverse chronological order. Group commits only when they form one logical change and review each patch. List exact commit hashes, dates, and aggregate insertions/deletions for grouped entries. Keep entries concise and factual; include file paths and why changes matter. Use `NEW FILE` and `REMOVED` markers exactly when applicable. Do not add entries for uncommitted work.
+
+### Entry format
+
+```md
+## Version <tag or unversioned> - <short title>
+**Date:** YYYY-MM-DD | **Commit(s):** <hash or comma-separated hashes> | **Stats:** +<insertions> / -<deletions>
+
+### Summary
+- 1–3 bullets describing intent and outcome.
+
+### Changes
+- `path/to/file.ts` - what changed and why it matters.
+- **NEW FILE:** `path/to/newFile.ts` (<line count> lines) - purpose.
+- **REMOVED:** `path/to/oldFile.ts` - reason removed or replaced.
+
+### Notes
+- Relevant limitations or follow-up notes.
+```
+
+## Version 0.0006 - Offer generation
+**Date:** 2026-11-27 | **Commit(s):** 4279068f2924d1a5f25caf46344eb851077885c3 | **Stats:** +421 / -107
+
+### Summary
+- Reworked cargo offers around port and country economy values, with scheduled refreshes and seeded selection.
+- Added offer deadlines, expiry, and late-delivery payout reduction.
+
+### Changes
+- `game/core/cargoEconomy.ts`, `game/core/gameConstants.ts`, and `game/core/gameRules.ts` - generate economy-weighted offers and apply delivery timing and payout rules.
+- `game/persistence/gameSave.ts` and `game/state/useGameStore.ts` - persist the expanded economy and offer state.
+- `ui/CargoBoard.tsx` and `app/index.tsx` - show offer deadlines, quotes, and delivery status.
+
+### Notes
+- Commit subject: `0.0006 Offer generation`.
+
+## Version 0.0005 - Refactor game rules and persistence
+**Date:** 2026-11-27 | **Commit(s):** 571915ae9730212578a1dc6a4a44ae63aa49c77b | **Stats:** +145 / -48
+
+### Summary
+- Extracted cargo generation and voyage-duration calculations from the central game rules module.
+- Added local save, load, and reset handling for web storage and Expo SQLite.
+
+### Changes
+- `game/core/cargoEconomy.ts`, `game/core/voyageCalculations.ts`, and `game/core/gameRules.ts` - separate cargo generation and voyage calculations from game commands.
+- `game/persistence/gameSave.ts` and `game/state/useGameStore.ts` - persist runtime state and expose port and country economy setters.
+
+### Notes
+- Commit subject: `0.0005 Refactor gamerules and persistance`.
+
+## Version 0.004 - UI map and playable test locations
+**Date:** 2026-11-27 | **Commit(s):** 26531a8365b9aae41519b780f39067a1985a0908 | **Stats:** +1,688 / -87
+
+### Summary
+- Added water-route preparation and a browser gameplay map for the vessel and voyage.
+- Expanded the playable screen with player-controlled time, voyage status, and a reusable cargo board.
+
+### Changes
+- `game/navigation/`, `map/`, and `scripts/generate-land-mask.cjs` - prepare routes over generated land/water data and render the browser map.
+- `app/index.tsx`, `ui/CargoBoard.tsx`, and `ui/TopBar.tsx` - connect map, cargo, ship, and time controls to gameplay state.
+- `map/gameplay.test.ts` and `map/navigation.test.ts` - cover map behavior and navigation.
+
+### Notes
+- Commit subject: `0.004. UI map, and playable testlocations`. Android gameplay-map integration remained unimplemented.
+
+## Version 0.00031 - Time control and cargo board
+**Date:** 2026-11-27 | **Commit(s):** fd9fcdde47844799edf537184a6ad73356768d49 | **Stats:** +397 / -41
+
+### Summary
+- Added player-controlled time advancement and travel that completes on arrival.
+- Moved cargo offers into a filterable and sortable cargo board.
+
+### Changes
+- `game/core/gameRules.ts`, `game/core/gameTypes.ts`, and `game/state/useGameStore.ts` - track voyage progress and advance the game clock.
+- `ui/CargoBoard.tsx`, `ui/TopBar.tsx`, and `app/index.tsx` - present cargo offers, ship status, and time controls.
+
+### Notes
+- Commit subject: `0.00031 timecontrol, and cargoUIelement`.
+
+## Version 0.0003 - Initial game loop
+**Date:** 2026-11-26 | **Commit(s):** f276737d90b94af0c1a29474f55541eb0a814e85 | **Stats:** +261 / -13
+
+### Summary
+- Added the first ship-purchase, cargo-acceptance, voyage, and delivery loop.
+- Introduced typed game state, seeded cargo offers, and route-backed distances.
+
+### Changes
+- `game/core/gameRules.ts`, `game/core/gameTypes.ts`, and `game/state/useGameStore.ts` - define game commands and runtime state.
+- `app/index.tsx` - expose the initial playable loop.
+- `docs/WorkingDocs/gameflow.md` and `docs/WorkingDocs/CONTEXT.md` - record implementation and shared terms.
+
+### Notes
+- Commit subject: `0.0003 Initial game loop`.
+
+## Version 0.0002a - Android APK workflow
+**Date:** 2026-11-26 | **Commit(s):** 10fa7fa8b11ca5325ce258377377cf0db8b94928 | **Stats:** +149 / -4
+
+### Summary
+- Added a manually dispatched Android preview APK workflow and its EAS configuration.
+
+### Changes
+- `.github/workflows/android-apk.yml`, `eas.json`, and `app.json` - configure the internal Android preview build.
+- `readme.md` and `docs/WorkingDocs/PROJECT_INFO.md` - document workflow setup and status.
+
+### Notes
+- Commit subject: `0.0002a apk flow`.
+
+## Version 0.0002 - Callofports scaffold and documentation cleanup
+**Date:** 2026-11-26 | **Commit(s):** 9f7a1500a35e505a204d43a2f2ed0cdf3da2f258 | **Stats:** +10,967 / -3,923
+
+### Summary
+- Replaced inherited Industri Clicker project guidance with Callofports-specific entry documentation and an Expo application scaffold.
+- Removed inherited plans and working documents that were not current Callofports authority.
+
+### Changes
+- `app/`, `app.json`, `package.json`, and `package-lock.json` - establish the Callofports Expo Router application and dependencies.
+- `readme.md` and `docs/WorkingDocs/` - refocus project documentation on Callofports.
+- `.github/workflows/android-apk.yml` - remove the inherited Industri Clicker workflow before the Callofports workflow was added in `0.0002a`.
+
+### Notes
+- Commit subject: `0.0002 Cleaned docs`.
+
+## Version 0.0001 - Inherited project documentation
+**Date:** 2026-11-26 | **Commit(s):** e0b05f4c89f0ccd6b4213d86e27f434754760488 | **Stats:** +6,888 / -0
+
+### Summary
+- Added inherited mobile-game project guidance, working documents, plans, and reusable skills as the starting repository content.
+
+### Changes
+- `AGENTS.md`, `CLAUDE.md`, `readme.md`, `docs/WorkingDocs/`, `docs/plans/`, and `skills/` - introduce the initial project guidance and documentation set.
+- `.github/workflows/android-apk.yml` - add the initial Android build workflow.
+
+### Notes
+- Commit subject: `0.0001 Inherritage docs`. The inherited material was later refocused or removed in `0.0002`.

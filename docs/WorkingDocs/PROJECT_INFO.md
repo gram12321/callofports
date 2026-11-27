@@ -1,6 +1,6 @@
 # Project Information
 
-Verified checkout inventory and current project decisions. The root [readme.md](../../readme.md) defines documentation ownership.
+Verified checkout inventory and implementation status. The [documentation workflow](documentation-workflow.md) defines document ownership; the root [readme.md](../../readme.md) is the project entry point.
 
 ## Current status
 
@@ -22,8 +22,6 @@ Verified checkout inventory and current project decisions. The root [readme.md](
 | Command | Purpose | Status |
 |---|---|---|
 | `npm install` | Install locked dependencies. | Completed; 804 packages installed. |
-| `npm ci` | Reproduce the locked dependency installation from `package-lock.json`. | Passed in this task. |
-| `npm start` | Start the Expo development server for Expo Go. | Passed; started Metro on localhost:8081 with `CI=1`. |
 | `npm run android` | Start Expo targeting an attached Android device. | Script is defined but not run; no Android device is attached. |
 | `npm run web` | Start the optional web development preview. | Script is defined but not run directly. The web route was verified using the Expo server; this is a development preview, not a release target. |
 | `npm run typecheck` | Run TypeScript without emitting files. | Passed. |
