@@ -13,6 +13,7 @@ type CargoBoardProps = {
   offers: CargoOffer[];
   hasShip: boolean;
   hasActiveCargo: boolean;
+  elapsedGameHours: number;
   onAccept: (offerId: string) => void;
 };
 
@@ -41,7 +42,14 @@ function getSortValue(offer: CargoOffer, field: SortField): string | number {
   }
 }
 
-export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, onAccept }: CargoBoardProps) {
+const formatDuration = (hours: number) => {
+  const total = Math.ceil(Math.max(0, hours));
+  const days = Math.floor(total / 24);
+  const remainingHours = total % 24;
+  return [days ? `${days}d` : '', remainingHours ? `${remainingHours}h` : ''].filter(Boolean).join(' ') || '0h';
+};
+
+export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elapsedGameHours, onAccept }: CargoBoardProps) {
   const [portFilter, setPortFilter] = useState<PortFilter>('current');
   const [portQuery, setPortQuery] = useState('');
   const [portPickerOpen, setPortPickerOpen] = useState(false);
@@ -185,7 +193,7 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, onAcc
               {index > 0 && <Divider style={styles.divider} />}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${origin.city} to ${destination.city}, ${cargo.name}, ${offer.distanceKm.toFixed(1)} kilometres, ${money(offer.payout)}`}
+                accessibilityLabel={`${origin.city} to ${destination.city}, ${cargo.name}, ${offer.distanceKm.toFixed(1)} kilometres, ${money(offer.payout)}, due in ${formatDuration(offer.deadlineAtHours - elapsedGameHours)}, offer expires in ${formatDuration(offer.deadlineAtHours - offer.decayPeriodHours / 2 - elapsedGameHours)}`}
                 accessibilityState={{ selected }}
                 onPress={() => setSelectedOfferId(offer.id)}
                 style={[styles.row, selected && styles.selectedRow]}
@@ -194,7 +202,13 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, onAcc
                 <Text style={[styles.cell, styles.portCell]} numberOfLines={2}>{destination.city}</Text>
                 <Text style={[styles.cell, styles.cargoCell]} numberOfLines={2}>{cargo.name}</Text>
                 <Text style={[styles.cell, styles.distanceCell]}>{offer.distanceKm.toFixed(1)} km</Text>
-                <Text style={[styles.cell, styles.payoutCell]} numberOfLines={1}>{money(offer.payout)}</Text>
+                <View style={styles.payoutCell}>
+                  <Text style={styles.payoutValue} numberOfLines={1}>{money(offer.payout)}</Text>
+                  <Text style={[styles.deadlineValue, offer.deadlineAtHours <= elapsedGameHours && styles.overdue]} numberOfLines={1}>
+                    {offer.deadlineAtHours <= elapsedGameHours ? 'OVERDUE' : `DUE ${formatDuration(offer.deadlineAtHours - elapsedGameHours)}`}
+                  </Text>
+                  <Text style={styles.deadlineValue} numberOfLines={1}>EXPIRES {formatDuration(offer.deadlineAtHours - offer.decayPeriodHours / 2 - elapsedGameHours)}</Text>
+                </View>
               </Pressable>
             </View>
           );
@@ -242,7 +256,10 @@ const styles = StyleSheet.create({
   portCell: { width: '19%', fontWeight: '700' },
   cargoCell: { width: '24%', color: '#35575a' },
   distanceCell: { width: '17%', color: '#63777c' },
-  payoutCell: { width: '21%', color: '#0b7776', fontWeight: '800', textAlign: 'right' },
+  payoutCell: { width: '21%', alignItems: 'flex-end' },
+  payoutValue: { color: '#0b7776', fontSize: 9, fontWeight: '800', textAlign: 'right' },
+  deadlineValue: { color: '#63777c', fontSize: 7, fontWeight: '700', marginTop: 2 },
+  overdue: { color: '#a34735' },
   divider: { backgroundColor: '#e8efed' },
   empty: { color: '#63777c', fontSize: 12, paddingVertical: 20, textAlign: 'center' },
   acceptHint: { color: '#63777c', fontSize: 10, marginTop: 9, marginBottom: 5 },

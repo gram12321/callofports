@@ -1,4 +1,4 @@
-import { MAX_PORT_WATER_DISTANCE_KM, MIN_CARGO_DISTANCE_KM, OFFER_COUNT_PER_PORT, PORTS } from '../core/gameConstants';
+import { MAX_PORT_WATER_DISTANCE_KM, MIN_CARGO_DISTANCE_KM, PORTS } from '../core/gameConstants';
 import type { PortId, RouteCatalog } from '../core/gameTypes';
 import { PORT_WATER_OVERRIDES, type GeoPoint } from './navigationConstants';
 import { distanceKm, findOceanConnectedCells, findPortWater, findWaterRoute, oceanWaterCellAt } from './navigation';
@@ -21,12 +21,11 @@ export async function preparePortRoutes(): Promise<{ routes: RouteCatalog; unava
     const override = PORT_WATER_OVERRIDES[port.id];
     return override ? oceanWaterCellAt(override, connected) : findPortWater(port, connected, MAX_PORT_WATER_DISTANCE_KM);
   });
-  const unavailable: string[] = [], routes: RouteCatalog = {}, attempted = new Set<string>();
-  for (let i = 0; i < PORTS.length; i++) for (let offset = 1; offset <= Math.min(OFFER_COUNT_PER_PORT, PORTS.length - 1); offset++) {
-    const j = (i + offset) % PORTS.length;
+  const unavailable: string[] = [], routes: RouteCatalog = {};
+  // Offers can now choose any destination, so prepare every eligible pair once.
+  // Each route search yields periodically in findWaterRoute to keep the UI responsive.
+  for (let i = 0; i < PORTS.length; i++) for (let j = i + 1; j < PORTS.length; j++) {
     const from = PORTS[i], to = PORTS[j], direct = distanceKm(from, to);
-    if (attempted.has(routeKey(from.id, to.id))) continue;
-    attempted.add(routeKey(from.id, to.id)); attempted.add(routeKey(to.id, from.id));
     if (direct < MIN_CARGO_DISTANCE_KM) continue;
     const a = water[i], b = water[j];
     if (!a || !b) { unavailable.push(`${from.city}–${to.city}`); continue; }

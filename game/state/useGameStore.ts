@@ -1,6 +1,6 @@
 ﻿import { create } from 'zustand';
-import { acceptCargo, advanceTime, buyShip, createNewGame, startVoyage } from '../core/gameRules';
-import type { GameState } from '../core/gameTypes';
+import { acceptCargo, advanceTime, buyShip, createNewGame, setCountryEconomy, setPortEconomy, startVoyage } from '../core/gameRules';
+import type { CountryEconomy, GameState, PortEconomy, PortId } from '../core/gameTypes';
 import { preparePortRoutes } from '../navigation/portRoutes';
 import { clearGameSave, loadGameSave, saveGame } from '../persistence/gameSave';
 
@@ -13,6 +13,8 @@ type GameStore = GameState & {
   depart: () => void;
   advanceTime: (hours: number) => void;
   resetGame: () => Promise<void>;
+  setPortEconomy: (portId: PortId, economy: PortEconomy) => void;
+  setCountryEconomy: (country: string, economy: CountryEconomy) => void;
 };
 
 export const useGameStore = create<GameStore>((set, get) => ({
@@ -41,12 +43,14 @@ export const useGameStore = create<GameStore>((set, get) => ({
     await clearGameSave();
     set(createNewGame(routes));
   },
+  setPortEconomy: (portId, economy) => set((state) => setPortEconomy(state, portId, economy)),
+  setCountryEconomy: (country, economy) => set((state) => setCountryEconomy(state, country, economy)),
 }));
 
 useGameStore.subscribe((state) => {
   if (state.routeStatus === 'ready') {
-    const { routes, cash, hasShip, shipPort, elapsedGameHours, offers, activeCargo, voyageHoursRemaining, randomSeed, notice } = state;
-    void saveGame({ routes, cash, hasShip, shipPort, elapsedGameHours, offers, activeCargo, voyageHoursRemaining, randomSeed, notice }).catch((error: unknown) => {
+    const { routes, cash, hasShip, shipPort, elapsedGameHours, nextOfferRefreshAtHours, offers, activeCargo, portEconomy, countryEconomy, voyageHoursRemaining, randomSeed, notice } = state;
+    void saveGame({ routes, cash, hasShip, shipPort, elapsedGameHours, nextOfferRefreshAtHours, offers, activeCargo, portEconomy, countryEconomy, voyageHoursRemaining, randomSeed, notice }).catch((error: unknown) => {
       console.error('Could not save the game locally.', error);
     });
   }

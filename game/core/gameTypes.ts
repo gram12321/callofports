@@ -10,8 +10,15 @@ export type CargoOffer = {
   destination: PortId;
   cargoType: CargoTypeId;
   distanceKm: number;
+  createdAtHours: number;
+  deadlineAtHours: number;
+  decayPeriodHours: number;
+  basePayout: number;
   payout: number;
 };
+
+export type PortEconomy = { size: number; incomingRatio: number; goodsRatios: Record<CargoTypeId, number> };
+export type CountryEconomy = { wealth: number; goodsRatios: Record<CargoTypeId, number> };
 
 export type RouteCatalog = Record<string, WaterRoute>;
 
@@ -21,8 +28,11 @@ export type GameState = {
   hasShip: boolean;
   shipPort: PortId;
   elapsedGameHours: number;
+  nextOfferRefreshAtHours: number;
   offers: CargoOffer[];
   activeCargo: CargoOffer | null;
+  portEconomy: Record<PortId, PortEconomy>;
+  countryEconomy: Record<string, CountryEconomy>;
   voyageHoursRemaining: number | null;
   randomSeed: number;
   notice: string;

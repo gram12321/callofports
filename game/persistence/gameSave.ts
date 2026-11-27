@@ -1,14 +1,89 @@
 import { Platform } from 'react-native';
+import { CARGO_TYPES, PORTS } from '../core/gameConstants';
 import type { GameState } from '../core/gameTypes';
 
-const SAVE_VERSION = 1;
-const WEB_SAVE_KEY = 'callofports.save.v1';
+const SAVE_VERSION = 2;
+const WEB_SAVE_KEY = 'callofports.save.v2';
 const DATABASE_NAME = 'callofports.db';
-const TABLE_NAME = 'game_save_v1';
+const TABLE_NAME = 'game_save_v2';
 
 type SaveEnvelope = { version: typeof SAVE_VERSION; state: GameState };
 
+function isCargoOffer(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false;
+  const offer = value as Partial<GameState['offers'][number]>;
+  return typeof offer.id === 'string'
+    && PORTS.some((port) => port.id === offer.origin)
+    && PORTS.some((port) => port.id === offer.destination)
+    && CARGO_TYPES.some((cargo) => cargo.id === offer.cargoType)
+    && [offer.distanceKm, offer.createdAtHours, offer.deadlineAtHours, offer.decayPeriodHours, offer.basePayout, offer.payout].every(Number.isFinite);
+}
+
+function isGoodsRatioRecord(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false;
+  const ratios = value as Record<string, unknown>;
+  return CARGO_TYPES.every((cargo) => typeof ratios[cargo.id] === 'number' && Number.isFinite(ratios[cargo.id]));
+}
+
+function isPortEconomyRecord(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false;
+  const economies = value as Record<string, unknown>;
+  return PORTS.every((port) => {
+    const economy = economies[port.id] as { size?: unknown; incomingRatio?: unknown; goodsRatios?: unknown } | undefined;
+    return !!economy && typeof economy === 'object'
+      && typeof economy.size === 'number' && Number.isFinite(economy.size)
+      && typeof economy.incomingRatio === 'number' && Number.isFinite(economy.incomingRatio)
+      && isGoodsRatioRecord(economy.goodsRatios);
+  });
+}
+
+function isCountryEconomyRecord(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false;
+  const economies = value as Record<string, unknown>;
+  const countries = [...new Set(PORTS.map((port) => port.country))];
+  return countries.every((country) => {
+    const economy = economies[country] as { wealth?: unknown; goodsRatios?: unknown } | undefined;
+    return !!economy && typeof economy === 'object'
+      && typeof economy.wealth === 'number' && Number.isFinite(economy.wealth)
+      && isGoodsRatioRecord(economy.goodsRatios);
+  });
+}
+
+function isGameState(value: unknown): value is GameState {
+  if (!value || typeof value !== 'object') return false;
+  const state = value as Partial<GameState>;
+  return typeof state.routes === 'object' && state.routes !== null
+    && typeof state.cash === 'number'
+    && typeof state.hasShip === 'boolean'
+    && typeof state.shipPort === 'string'
+    && typeof state.elapsedGameHours === 'number'
+    && typeof state.nextOfferRefreshAtHours === 'number'
+    && Array.isArray(state.offers) && state.offers.every(isCargoOffer)
+    && (state.activeCargo === null || isCargoOffer(state.activeCargo))
+    && isPortEconomyRecord(state.portEconomy)
+    && isCountryEconomyRecord(state.countryEconomy)
+    && (state.voyageHoursRemaining === null || typeof state.voyageHoursRemaining === 'number')
+    && typeof state.randomSeed === 'number'
+    && typeof state.notice === 'string';
+}
+
+function readSave(raw: string): GameState | null {
+  try {
+    const envelope = JSON.parse(raw) as Partial<SaveEnvelope>;
+    return envelope.version === SAVE_VERSION && isGameState(envelope.state) ? envelope.state : null;
+  } catch {
+    return null;
+  }
+}
+
 let databasePromise: ReturnType<typeof import('expo-sqlite').openDatabaseAsync> | undefined;
+let persistenceQueue: Promise<void> = Promise.resolve();
+
+function enqueuePersistence(operation: () => Promise<void>): Promise<void> {
+  const result = persistenceQueue.then(operation);
+  persistenceQueue = result.catch(() => undefined);
+  return result;
+}
 
 async function getDatabase() {
   const { openDatabaseAsync } = await import('expo-sqlite');
@@ -22,38 +97,36 @@ export async function loadGameSave(): Promise<GameState | null> {
   if (Platform.OS === 'web') {
     const raw = globalThis.localStorage?.getItem(WEB_SAVE_KEY);
     if (!raw) return null;
-    try {
-      const envelope = JSON.parse(raw) as SaveEnvelope;
-      return envelope.version === SAVE_VERSION ? envelope.state : null;
-    } catch { return null; }
+    return readSave(raw);
   }
 
   const database = await getDatabase();
   const row = await database.getFirstAsync<{ payload: string }>(`SELECT payload FROM ${TABLE_NAME} WHERE id = 1`);
   if (!row) return null;
-  try {
-    const envelope = JSON.parse(row.payload) as SaveEnvelope;
-    return envelope.version === SAVE_VERSION ? envelope.state : null;
-  } catch { return null; }
+  return readSave(row.payload);
 }
 
 export async function saveGame(state: GameState): Promise<void> {
   const envelope: SaveEnvelope = { version: SAVE_VERSION, state };
   const payload = JSON.stringify(envelope);
-  if (Platform.OS === 'web') {
-    globalThis.localStorage?.setItem(WEB_SAVE_KEY, payload);
-    return;
-  }
+  return enqueuePersistence(async () => {
+    if (Platform.OS === 'web') {
+      globalThis.localStorage?.setItem(WEB_SAVE_KEY, payload);
+      return;
+    }
 
-  const database = await getDatabase();
-  await database.runAsync(`INSERT INTO ${TABLE_NAME} (id, payload) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET payload = excluded.payload`, payload);
+    const database = await getDatabase();
+    await database.runAsync(`INSERT INTO ${TABLE_NAME} (id, payload) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET payload = excluded.payload`, payload);
+  });
 }
 
 export async function clearGameSave(): Promise<void> {
-  if (Platform.OS === 'web') {
-    globalThis.localStorage?.removeItem(WEB_SAVE_KEY);
-    return;
-  }
-  const database = await getDatabase();
-  await database.runAsync(`DELETE FROM ${TABLE_NAME} WHERE id = 1`);
+  return enqueuePersistence(async () => {
+    if (Platform.OS === 'web') {
+      globalThis.localStorage?.removeItem(WEB_SAVE_KEY);
+      return;
+    }
+    const database = await getDatabase();
+    await database.runAsync(`DELETE FROM ${TABLE_NAME} WHERE id = 1`);
+  });
 }
