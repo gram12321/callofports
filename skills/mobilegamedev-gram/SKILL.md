@@ -26,7 +26,7 @@ These are target conventions, not proof that the app scaffold, dependencies, rou
 - Keep deterministic game rules and derived outcomes in pure TypeScript modules that can be understood and checked outside the UI.
 - Keep Zustand responsible for active runtime state and Expo SQLite responsible for deliberate local persistence. Keep their adapters separate from UI and rules.
 - Put code-owned domain catalogues, balance values, and deterministic configuration in the owning domain's named `*Constants.ts` module. Keep technical details local to the module that owns them.
-- A persisted shape is current-version only. When it changes, deliberately version it and allow incompatible older saves to be discarded unless the user explicitly approves migration or compatibility behavior.
+- Current product decisions, including the save policy, are recorded in [design.md](../../docs/WorkingDocs/design.md); do not repeat those decisions here.
 - Do not introduce backend, cloud sync, accounts, iOS, or web release without explicit approval.
 - Do not assume routes, barrels, directories, schemas, test frameworks, or scripts before inspecting the current repository.
 
@@ -65,6 +65,8 @@ List only files and commands confirmed by the checkout. Prefer explicit commands
 | Architecture review | `../superpowers/improve-codebase-architecture/SKILL.md` | The user requests an architecture review or focused cleanup. |
 | Approved Supabase work | `../best-practices/supabase-best-practices/SKILL.md` | A concrete backend need has explicit approval. |
 | Skill/package conventions | `../toolsskills/writeskills-gram/SKILL.md` | Creating, editing, or verifying skills. |
+| Documentation maintenance | `../toolsskills/documentation-maintenance/SKILL.md` | Creating, revising, moving, or cleaning project docs. |
+| Behavior-preserving code cleanup | `../toolsskills/code-cleanup/SKILL.md` | The user requests scoped code cleanup or simplification. |
 
 Use one matching specialist workflow unless the task genuinely needs more. Parallel work is opt-in; follow `../superpowers/dispatching-parallel-agents/SKILL.md` only when explicitly requested.
 
