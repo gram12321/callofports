@@ -26,6 +26,58 @@ Put newest entries immediately below these instructions, in reverse chronologica
 - Relevant limitations or follow-up notes.
 ```
 
+## Version Unversioned - Merge SeaRoute and cargo market
+**Date:** 2026-11-27 | **Commit(s):** merge source `agents/lets-look-at-the-corrent-offer-generation-code` | **Stats:** +808 / -128
+
+### Summary
+- Merge the SeaRoute network and continuous cargo market into the updated main UI.
+
+### Changes
+- `game/navigation/`, `scripts/`, and `third_party/searoute/` - add network-based bundled routes and their source and licence.
+- `game/core/`, `game/persistence/gameSave.ts`, and `game/state/useGameStore.ts` - add per-port offer scheduling and save the current market state.
+- `ui/HomeScreen.tsx` - retain reset recovery on a load error.
+
+## Version 0.0013 - Continuous cargo market and combined UI
+**Date:** 2026-11-27 | **Commit(s):** planned `0.0013 Continuous cargo market` and merge source `agents/lets-look-at-the-corrent-offer-generation-code` | **Stats:** +440 / -142
+
+### Summary
+- Generate cargo offers at seeded per-port event times using port and country import/export values, preserving the smooth distance preference.
+- Combine main's updated UI with the SeaRoute branch and retain reset recovery for incompatible saves.
+
+### Changes
+- `game/core/cargoEconomy.ts`, `game/core/gameConstants.ts`, and `game/core/gameRules.ts` - schedule offer arrivals chronologically, update market ratios, and reschedule when economy rates change.
+- `game/core/gameTypes.ts`, `game/state/useGameStore.ts`, and `game/persistence/gameSave.ts` - persist the current per-port event schedule; incompatible older saves require a reset.
+- **NEW FILE:** `game/core/cargoEconomy.test.ts` (120 lines) - report offer availability and turnover and check deterministic time advancement.
+- `game/navigation/generatedPortRoutes.json` - refresh the source fingerprint after port economy values changed.
+- `ui/HomeScreen.tsx`, `ui/TopBar.tsx`, and `map/GameplayMap.web.tsx` - incorporate main's compact header and map presentation while keeping save-error recovery.
+- `docs/WorkingDocs/gameflow.md` - record the market timing and destination rules.
+
+### Notes
+- Target distance proportions describe the smooth sampling curve; available routes affect actual offers.
+
+## Version 0.0012 - UI update
+**Date:** 2026-11-27 | **Commit(s):** `69bbad1` | **Stats:** +157 / -74
+
+### Summary
+- Updated the top bar and simplified the home screen and map presentation.
+
+### Changes
+- `ui/TopBar.tsx`, `ui/HomeScreen.tsx`, and `map/GameplayMap.web.tsx` - revise navigation, time controls, and layout.
+- `docs/WorkingDocs/versionlog.md` - restore missing historical entries.
+
+## Version 0.0011 - SeaRoute network
+**Date:** 2026-11-27 | **Commit(s):** `33676b7` | **Stats:** +503 / -49
+
+### Summary
+- Build bundled port routes from the Eurostat SeaRoute maritime network and reconstruct route geometry from shared segments.
+
+### Changes
+- `game/navigation/bundledPortRoutes.ts` and `game/navigation/generatedPortRoutes.json` - load distances and reconstruct shared route geometry on demand.
+- **NEW FILE:** `scripts/evaluate-searoute.ts` (128 lines) and **NEW FILE:** `scripts/extract-searoute-network.py` (51 lines) - prepare the maritime network and connect ports.
+- `scripts/generate-port-routes.ts`, `map/gameplay.test.ts`, and `map/routePreparation.test.ts` - regenerate and check the bundled routes.
+- **NEW FILE:** `third_party/searoute/NOTICE.md` (27 lines), **NEW FILE:** `third_party/searoute/LICENSE` (190 lines), **NEW FILE:** `third_party/searoute/license.json` (1 line), and **NEW FILE:** `third_party/searoute/marnet_plus_20km.gpkg` (binary) - include source and licensing information.
+- `app/profile.tsx` and `docs/WorkingDocs/gameflow.md` - expose the route licence and describe the routing limitations.
+
 ## Version 0.00101 - Vessel management and admin tools
 **Date:** 2026-11-27 | **Commit(s):** merge `e994f2c8524a2427f04f5fc26c5b4902d068c7f9` (`0.00101 VEssel ui update`) | **Stats:** +150 / -39
 

@@ -3,7 +3,8 @@ import test from 'node:test';
 import { VESSEL_TYPES } from '../game/core/gameConstants';
 import { acceptCargo, advanceTime, buyVessel, createNewGame, setHomePort, startVoyage } from '../game/core/gameRules';
 import { distanceKm } from '../game/navigation/navigation';
-import { calculatePortPairRoute, preparePortRoutes } from '../game/navigation/portRoutes';
+import { calculatePortPairRoute } from '../game/navigation/portRoutes';
+import { bundledPortRoutes } from '../game/navigation/bundledPortRoutes';
 
 test('nearby ports below five kilometres are excluded; same-cell ports use geographic distance', async () => {
   const water = { lat: 52.125, lon: 4.125 }, origin = { lat: 52, lon: 4 };
@@ -15,20 +16,18 @@ test('nearby ports below five kilometres are excluded; same-cell ports use geogr
   assert.ok(route.distanceKm >= 5);
 });
 
-test('prepared route drives offer distance, voyage duration and delivery', async () => {
-  const prepared = await preparePortRoutes();
-  assert.deepEqual(prepared.unavailable, []);
-  const pacific = prepared.routes['honolulu:auckland'];
-  assert.ok(pacific && pacific.distanceKm > 5000);
+test('bundled route drives offer distance, voyage duration and delivery', () => {
+  const pacific = bundledPortRoutes['honolulu:auckland'];
+  assert.ok(pacific && pacific.distanceKm > 5000 && pacific.distanceKm < 10000);
   assert.ok(pacific.points.some((point, i) => i > 0 && Math.abs(point.lon - pacific.points[i - 1].lon) > 180));
-  const mediterranean = prepared.routes['alexandria:rotterdam'];
+  const mediterranean = bundledPortRoutes['alexandria:rotterdam'];
   assert.ok(mediterranean && mediterranean.distanceKm < 7000);
   assert.ok(mediterranean.passages.includes('Strait of Gibraltar'));
-  let state = buyVessel(setHomePort(createNewGame(prepared.routes), 'rotterdam'), 'coastal-trader');
+  let state = buyVessel(setHomePort(createNewGame(bundledPortRoutes), 'rotterdam'), 'coastal-trader');
   const vesselId = state.vessels[0].id;
   const offer = state.offers.find((item) => item.origin === 'rotterdam');
   assert.ok(offer);
-  assert.equal(offer.distanceKm, prepared.routes[`${offer.origin}:${offer.destination}`].distanceKm);
+  assert.equal(offer.distanceKm, bundledPortRoutes[`${offer.origin}:${offer.destination}`].distanceKm);
   const cashBefore = state.cash;
   state = startVoyage(acceptCargo(state, offer.id, vesselId), vesselId);
   const loadedCargo = state.vessels[0].activeCargo;

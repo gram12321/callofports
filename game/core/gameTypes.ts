@@ -40,7 +40,7 @@ export type GameState = {
   homePort: PortId | null;
   vessels: Vessel[];
   elapsedGameHours: number;
-  nextOfferRefreshAtHours: number;
+  nextOfferAtHoursByPort: Record<PortId, number | null>;
   offers: CargoOffer[];
   portEconomy: Record<PortId, PortEconomy>;
   countryEconomy: Record<string, CountryEconomy>;

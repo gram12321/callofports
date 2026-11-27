@@ -1,22 +1,23 @@
 import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
-import { PORTS } from '../game/core/gameConstants';
-import { preparePortRoutes, routeKey } from '../game/navigation/portRoutes';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const output = 'game/navigation/generatedPortRoutes.json';
 const sources = [
-  'game/core/gameConstants.ts',
-  'game/navigation/navigationConstants.ts',
-  'game/navigation/navigation.ts',
-  'game/navigation/landMask.ts',
-  'game/navigation/portRoutes.ts',
-  'scripts/generate-port-routes.ts',
+  'game/core/gameConstants.ts', 'game/navigation/navigationConstants.ts',
+  'game/navigation/navigation.ts', 'game/navigation/landMask.ts',
+  'scripts/extract-searoute-network.py', 'scripts/evaluate-searoute.ts',
+  'scripts/generate-port-routes.ts', 'third_party/searoute/marnet_plus_20km.gpkg',
 ];
 
-async function sourceHash(): Promise<string> {
+async function sourceHash() {
   const hash = createHash('sha256');
   for (const file of sources) {
-    hash.update(file).update('\0').update((await readFile(file, 'utf8')).replace(/\r\n/g, '\n')).update('\0');
+    const content = await readFile(file);
+    hash.update(file).update('\0');
+    hash.update(file.endsWith('.gpkg') ? content : Buffer.from(content.toString('utf8').replace(/\r\n/g, '\n'))).update('\0');
   }
   return hash.digest('hex');
 }
@@ -29,15 +30,16 @@ async function main() {
     console.log('Bundled route sources match.');
     return;
   }
-  const { routes, unavailable } = await preparePortRoutes();
-  if (unavailable.length) throw new Error(`Cannot generate routes: ${unavailable.join(', ')}`);
-  const forwardRoutes = Object.fromEntries(PORTS.flatMap((from, i) => PORTS.slice(i + 1).flatMap((to) => {
-    const key = routeKey(from.id, to.id);
-    return routes[key] ? [[key, routes[key]]] : [];
-  })));
-  const payload = JSON.stringify({ sourceHash: hash, routes: forwardRoutes });
-  await writeFile(output, `${payload}\n`, 'utf8');
-  console.log(`Generated ${Object.keys(forwardRoutes).length} routes, ${Buffer.byteLength(payload)} bytes.`);
+  const directory = await mkdtemp(join(tmpdir(), 'callofports-routes-'));
+  try {
+    const network = join(directory, 'network.json'), routes = join(directory, 'routes.json');
+    execFileSync('python', ['scripts/extract-searoute-network.py', 'third_party/searoute/marnet_plus_20km.gpkg', network], { stdio: 'inherit' });
+    execFileSync(process.execPath, ['--import', 'tsx', 'scripts/evaluate-searoute.ts', network, routes], { stdio: 'inherit' });
+    const result = JSON.parse(await readFile(routes, 'utf8')) as object;
+    await writeFile(output, `${JSON.stringify({ sourceHash: hash, ...result })}\n`);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 }
 
 main().catch((error: unknown) => { console.error(error); process.exitCode = 1; });

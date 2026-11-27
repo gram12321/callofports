@@ -1,5 +1,5 @@
-import { CARGO_TYPES, INITIAL_RANDOM_SEED, OFFER_REFRESH_HOURS, PARTIAL_LOAD_PAYOUT_PENALTY, PORTS, STARTING_CASH, VESSEL_TYPES } from './gameConstants';
-import { createOffers, initialCountryEconomy, initialOfferCounts, initialPortEconomy, refreshOffers } from './cargoEconomy';
+import { CARGO_TYPES, INITIAL_RANDOM_SEED, PARTIAL_LOAD_PAYOUT_PENALTY, PORTS, STARTING_CASH, VESSEL_TYPES } from './gameConstants';
+import { createOffers, initialCountryEconomy, initialOfferCounts, initialOfferSchedule, initialPortEconomy, advanceOfferMarket, rescheduleOffers } from './cargoEconomy';
 import { calculateVoyageDurationHours } from './voyageCalculations';
 import { formatDurationHours } from '../../shared/durationFormat';
 import { formatEuro } from '../../shared/numberFormat';
@@ -10,6 +10,7 @@ export function createNewGame(routes: RouteCatalog): GameState {
   const countryEconomy = initialCountryEconomy();
   const initialCounts = initialOfferCounts({ portEconomy, countryEconomy }, INITIAL_RANDOM_SEED);
   const generated = createOffers({ routes, portEconomy, countryEconomy, elapsedGameHours: 0 }, initialCounts.seed, initialCounts.counts);
+  const schedule = initialOfferSchedule({ portEconomy, countryEconomy, elapsedGameHours: 0 }, generated.seed);
   return {
     routes,
     companyName: '',
@@ -18,11 +19,11 @@ export function createNewGame(routes: RouteCatalog): GameState {
     homePort: null,
     vessels: [],
     elapsedGameHours: 0,
-    nextOfferRefreshAtHours: OFFER_REFRESH_HOURS,
+    nextOfferAtHoursByPort: schedule.schedule,
     offers: generated.offers,
     portEconomy,
     countryEconomy,
-    randomSeed: generated.seed,
+    randomSeed: schedule.seed,
     notice: 'Choose your home port, then buy your first vessel.',
   };
 }
@@ -57,12 +58,15 @@ export function buyVessel(state: GameState, typeId: VesselTypeId): GameState {
 }
 
 export function setPortEconomy(state: GameState, portId: PortId, economy: PortEconomy): GameState {
-  return { ...state, portEconomy: { ...state.portEconomy, [portId]: economy } };
+  const previous = state.portEconomy[portId];
+  const updated = { ...state, portEconomy: { ...state.portEconomy, [portId]: economy } };
+  return previous.size !== economy.size || previous.incomingRatio !== economy.incomingRatio ? rescheduleOffers(updated, [portId]) : updated;
 }
 
 export function setCountryEconomy(state: GameState, country: string, economy: CountryEconomy): GameState {
   if (!(country in state.countryEconomy)) return state;
-  return { ...state, countryEconomy: { ...state.countryEconomy, [country]: economy } };
+  const updated = { ...state, countryEconomy: { ...state.countryEconomy, [country]: economy } };
+  return state.countryEconomy[country].wealth !== economy.wealth ? rescheduleOffers(updated, PORTS.filter((port) => port.country === country).map((port) => port.id)) : updated;
 }
 
 export function calculateCargoLoad(offer: CargoOffer, capacityTons: number): { loaded: CargoOffer; remaining: CargoOffer | null } {
@@ -121,7 +125,7 @@ export function advanceTime(state: GameState, hours: number): GameState {
   const firstArrivalHours = underway.length ? Math.min(...underway.map((vessel) => vessel.voyageHoursRemaining!)) : hours;
   const elapsedThisStep = Math.min(hours, firstArrivalHours);
   const elapsedGameHours = state.elapsedGameHours + elapsedThisStep;
-  const updatedState = refreshOffers({
+  const updatedState = advanceOfferMarket({
     ...state,
     elapsedGameHours,
     vessels: state.vessels.map((vessel) => vessel.voyageHoursRemaining === null

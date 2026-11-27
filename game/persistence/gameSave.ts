@@ -60,6 +60,12 @@ function isCountryEconomyRecord(value: unknown): boolean {
   });
 }
 
+function isOfferSchedule(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false;
+  const schedule = value as Record<string, unknown>;
+  return PORTS.every((port) => schedule[port.id] === null || (typeof schedule[port.id] === 'number' && Number.isFinite(schedule[port.id])));
+}
+
 function isGameState(value: unknown): value is GameSave {
   if (!value || typeof value !== 'object') return false;
   const state = value as Partial<GameState>;
@@ -72,7 +78,7 @@ function isGameState(value: unknown): value is GameSave {
     && (state.vessels.length === 0 || state.homePort !== null)
     && state.vessels.length === new Set(state.vessels.map((vessel) => vessel.id)).size
     && typeof state.elapsedGameHours === 'number' && Number.isFinite(state.elapsedGameHours)
-    && typeof state.nextOfferRefreshAtHours === 'number' && Number.isFinite(state.nextOfferRefreshAtHours)
+    && isOfferSchedule(state.nextOfferAtHoursByPort)
     && Array.isArray(state.offers) && state.offers.every(isCargoOffer)
     && isPortEconomyRecord(state.portEconomy)
     && isCountryEconomyRecord(state.countryEconomy)

@@ -5,7 +5,6 @@ import {
   INITIAL_OFFER_SCALE,
   INITIAL_PORT_GOODS_RATIOS,
   INITIAL_RANDOM_SEED,
-  MAX_OFFERS_PER_PORT,
   MIN_CARGO_DISTANCE_KM,
   OFFER_MAX_DEADLINE_PERIODS,
   OFFER_MAX_CARGO_TONS,
@@ -15,7 +14,6 @@ import {
   OFFER_MIN_URGENCY_MULTIPLIER,
   OFFER_DISTANCE_LOG_SIGMA,
   OFFER_DISTANCE_MEDIAN_KM,
-  OFFER_REFRESH_HOURS,
   OFFER_VARIATION_MAX,
   OFFER_VARIATION_MIN,
   PORTS,
@@ -42,13 +40,50 @@ export function initialCountryEconomy(): Record<string, CountryEconomy> {
   }]));
 }
 
+function expectedDailyOfferRate(state: Pick<GameState, 'portEconomy' | 'countryEconomy'>, portId: PortId): number {
+  const port = PORTS.find((item) => item.id === portId)!;
+  const economy = state.portEconomy[portId];
+  // Size sets daily trade volume; wealth 0.5 is neutral, and the remainder of
+  // the incoming ratio represents the port's outgoing share.
+  return economy.size * 2 * state.countryEconomy[port.country].wealth * (1 - economy.incomingRatio);
+}
+
+function scheduleNextOffer(state: Pick<GameState, 'portEconomy' | 'countryEconomy' | 'elapsedGameHours'>, portId: PortId, seed: number): { at: number | null; seed: number } {
+  const rate = expectedDailyOfferRate(state, portId);
+  if (rate <= 0) return { at: null, seed };
+  const roll = nextRandom(seed);
+  const interval = -Math.log1p(-Math.max(roll.value, 1 / 0x1_0000_0000)) * 24 / rate;
+  return { at: Math.max(state.elapsedGameHours + interval, state.elapsedGameHours + Number.EPSILON * Math.max(1, state.elapsedGameHours)), seed: roll.seed };
+}
+
+export function rescheduleOffers(state: GameState, portIds: readonly PortId[]): GameState {
+  let seed = state.randomSeed;
+  const schedule = { ...state.nextOfferAtHoursByPort };
+  for (const portId of portIds) {
+    const next = scheduleNextOffer(state, portId, seed);
+    schedule[portId] = next.at;
+    seed = next.seed;
+  }
+  return { ...state, nextOfferAtHoursByPort: schedule, randomSeed: seed };
+}
+
+export function initialOfferSchedule(state: Pick<GameState, 'portEconomy' | 'countryEconomy' | 'elapsedGameHours'>, seed: number): { schedule: Record<PortId, number | null>; seed: number } {
+  const schedule = {} as Record<PortId, number | null>;
+  for (const port of PORTS) {
+    const next = scheduleNextOffer(state, port.id, seed);
+    schedule[port.id] = next.at;
+    seed = next.seed;
+  }
+  return { schedule, seed };
+}
+
 export function initialOfferCounts(state: Pick<GameState, 'portEconomy' | 'countryEconomy'>, seed: number): { counts: number[]; seed: number } {
   const counts = PORTS.map((port) => {
-    const expected = INITIAL_OFFER_SCALE * state.portEconomy[port.id].size * 2 * state.countryEconomy[port.country].wealth;
+    const expected = INITIAL_OFFER_SCALE * expectedDailyOfferRate(state, port.id);
     const wholeCount = Math.floor(expected);
     const roundingRoll = nextRandom(seed);
     seed = roundingRoll.seed;
-    return Math.min(MAX_OFFERS_PER_PORT, wholeCount + (roundingRoll.value < expected - wholeCount ? 1 : 0));
+    return wholeCount + (roundingRoll.value < expected - wholeCount ? 1 : 0);
   });
   return { counts, seed };
 }
@@ -77,7 +112,7 @@ function createOffer(state: Pick<GameState, 'routes' | 'portEconomy' | 'countryE
   const destinations = PORTS.flatMap((destination) => {
     if (destination.id === originId) return [];
     const route = state.routes[`${originId}:${destination.id}`];
-    return route && route.distanceKm >= MIN_CARGO_DISTANCE_KM && state.portEconomy[destination.id].incomingRatio > 0 ? [{ destination, route }] : [];
+    return route && route.distanceKm >= MIN_CARGO_DISTANCE_KM && state.portEconomy[destination.id].incomingRatio > 0 && state.portEconomy[destination.id].size > 0 && state.countryEconomy[destination.country].wealth > 0 ? [{ destination, route }] : [];
   });
   if (!destinations.length) return { seed };
   const distanceRoll = normalRoll(seed);
@@ -87,7 +122,7 @@ function createOffer(state: Pick<GameState, 'routes' | 'portEconomy' | 'countryE
   const nearestRoutes = destinations
     .map((candidate) => ({ ...candidate, difference: Math.abs(Math.log(candidate.route.distanceKm / targetDistance)) }))
     .filter((candidate) => candidate.difference <= nearestDistanceDifference + 0.1);
-  const chosenRoute = weightedChoice(nearestRoutes, nearestRoutes.map(({ destination }) => state.portEconomy[destination.id].incomingRatio), seed);
+  const chosenRoute = weightedChoice(nearestRoutes, nearestRoutes.map(({ destination }) => state.portEconomy[destination.id].size * state.countryEconomy[destination.country].wealth * state.portEconomy[destination.id].incomingRatio), seed);
   seed = chosenRoute.seed;
   if (!chosenRoute.item) return { seed };
 
@@ -153,31 +188,31 @@ export function createOffers(state: Pick<GameState, 'routes' | 'portEconomy' | '
   return { offers, seed: currentSeed };
 }
 
-export function refreshOffers(state: GameState): GameState {
+export function advanceOfferMarket(state: GameState): GameState {
   let seed = state.randomSeed;
-  let offers = state.offers;
-  let nextOfferRefreshAtHours = state.nextOfferRefreshAtHours;
-  while (nextOfferRefreshAtHours <= state.elapsedGameHours) {
-    offers = offers
-      .filter((offer) => nextOfferRefreshAtHours < offer.deadlineAtHours - offer.decayPeriodHours / 2)
-      .map((offer) => quoteOffer(offer, nextOfferRefreshAtHours));
+  const offers = [...state.offers];
+  const schedule = { ...state.nextOfferAtHoursByPort };
+  while (true) {
+    let nextPort: PortId | undefined;
+    let nextAt = Infinity;
     for (const port of PORTS) {
-      const existing = offers.filter((offer) => offer.origin === port.id).length;
-      if (existing >= MAX_OFFERS_PER_PORT) continue;
-      const expected = state.portEconomy[port.id].size * 2 * state.countryEconomy[port.country].wealth;
-      const cadenceRoll = nextRandom(seed);
-      seed = cadenceRoll.seed;
-      const count = Math.min(MAX_OFFERS_PER_PORT - existing, Math.floor(expected) + (cadenceRoll.value < expected % 1 ? 1 : 0));
-      for (let index = 0; index < count; index += 1) {
-        const created = createOffer({ ...state, elapsedGameHours: nextOfferRefreshAtHours }, port.id, seed);
-        seed = created.seed;
-        if (created.offer) offers = [...offers, created.offer];
-      }
+      const at = schedule[port.id];
+      if (at !== null && at < nextAt) { nextPort = port.id; nextAt = at; }
     }
-    nextOfferRefreshAtHours += OFFER_REFRESH_HOURS;
+    if (nextPort === undefined || nextAt > state.elapsedGameHours) break;
+    const eventState = { ...state, elapsedGameHours: nextAt };
+    const created = createOffer(eventState, nextPort, seed);
+    seed = created.seed;
+    if (created.offer) offers.push(created.offer);
+    const next = scheduleNextOffer(eventState, nextPort, seed);
+    seed = next.seed;
+    schedule[nextPort] = next.at;
   }
-  offers = offers
-    .filter((offer) => state.elapsedGameHours < offer.deadlineAtHours - offer.decayPeriodHours / 2)
-    .map((offer) => quoteOffer(offer, state.elapsedGameHours));
-  return { ...state, offers, randomSeed: seed, nextOfferRefreshAtHours };
+  return {
+    ...state,
+    offers: offers.filter((offer) => state.elapsedGameHours < offer.deadlineAtHours - offer.decayPeriodHours / 2)
+      .map((offer) => quoteOffer(offer, state.elapsedGameHours)),
+    randomSeed: seed,
+    nextOfferAtHoursByPort: schedule,
+  };
 }
