@@ -26,6 +26,21 @@ Put newest entries immediately below these instructions, in reverse chronologica
 - Relevant limitations or follow-up notes.
 ```
 
+## Version 0.00101 - Vessel management and admin tools
+**Date:** 2026-11-27 | **Commit(s):** merge `e994f2c8524a2427f04f5fc26c5b4902d068c7f9` (`0.00101 VEssel ui update`) | **Stats:** +150 / -39
+
+### Summary
+- Improved vessel purchase and voyage interactions with a selectable purchase flow.
+- Added a development-only local web admin dashboard for adjusting the player balance.
+- Refined the top bar to combine time controls, player menu, and compact status badges.
+
+### Changes
+- `app/vessels.tsx` and `game/core/gameRules.ts` - update vessel purchase and sailing interactions and rules.
+- `app/admin.tsx` and `ui/adminAccess.ts` - add localhost-only development tools for balance adjustment.
+- `ui/TopBar.tsx`, `game/state/useGameStore.ts`, and `app/_layout.tsx` - connect the updated controls, store action, and hidden admin route.
+
+### Notes
+- Resolved `app/index.tsx` by retaining the new `HomeScreen` route introduced by the first merge.
 ## Version 0.0010 - Gameplay and cargo board refresh
 **Date:** 2026-11-27 | **Commit(s):** merge `3c60fe7db613597789fc21cb221e37473643b060` (`0.0010 Main UI update`) | **Stats:** +311 / -149
 

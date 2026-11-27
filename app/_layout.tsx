@@ -32,6 +32,7 @@ export default function RootLayout() {
           <Tabs.Screen name="world-map" options={{ href: null }} />
           <Tabs.Screen name="welcome" options={{ href: null }} />
           <Tabs.Screen name="profile" options={{ href: null }} />
+          <Tabs.Screen name="admin" options={{ href: null }} />
         </Tabs>
       </View>
     </PaperProvider>
