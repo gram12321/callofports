@@ -36,27 +36,125 @@ Put newest entries immediately below these instructions, in reverse chronologica
 
 ### Changes
 - `app/vessels.tsx` and `game/core/gameRules.ts` - update vessel purchase and sailing interactions and rules.
-- `app/admin.tsx` and `ui/adminAccess.ts` - add localhost-only development tools for balance adjustment.
+- **NEW FILE:** `app/admin.tsx` (32 lines) - development balance dashboard.
+- **NEW FILE:** `ui/adminAccess.ts` (7 lines) - restrict dashboard access to local web development.
 - `ui/TopBar.tsx`, `game/state/useGameStore.ts`, and `app/_layout.tsx` - connect the updated controls, store action, and hidden admin route.
 
 ### Notes
 - Resolved `app/index.tsx` by retaining the new `HomeScreen` route introduced by the first merge.
 ## Version 0.0010 - Gameplay and cargo board refresh
-**Date:** 2026-11-27 | **Commit(s):** merge `3c60fe7db613597789fc21cb221e37473643b060` (`0.0010 Main UI update`) | **Stats:** +311 / -149
+**Date:** 2026-11-27 | **Commit(s):** 3c60fe7db613597789fc21cb221e37473643b060 | **Stats:** +133 / -85
 
 ### Summary
-- Added dedicated home and cargo-board routes, with shared cargo-board filters and selection state.
-- Expanded map previews for cargo origins, destinations, and route selection; added bundled port-route generation and related route configuration.
-- Updated route initialization and save handling alongside the new gameplay flow.
+- Split the home and cargo board into dedicated navigation routes.
+- Connected cargo selection and filters to map previews for offer origins, destinations, and routes.
 
 ### Changes
-- `app/`, `ui/`, and `map/` - split home and cargo-board screens and connect offer selection and route previews.
-- `game/navigation/`, `scripts/generate-port-routes.ts`, and `game/core/gameConstants.ts` - add bundled route data and deterministic route configuration.
-- `game/state/useGameStore.ts`, `game/persistence/gameSave.ts`, and `docs/WorkingDocs/gameflow.md` - adjust route state, save handling, and documented gameplay behavior.
-- `.github/workflows/android-apk.yml` and `package.json` - update route-data generation workflow and command configuration.
+- `app/_layout.tsx` and `app/index.tsx` - add a Cargo Board tab and route Home through its screen module.
+- **NEW FILE:** `app/cargo-board.tsx` (1 line) - register the Cargo Board screen route.
+- **NEW FILE:** `ui/HomeScreen.tsx` (66 lines) - own the main gameplay screen.
+- **NEW FILE:** `ui/CargoBoardScreen.tsx` (43 lines) - own the cargo board route and its shared selection/filter state.
+- `ui/CargoBoard.tsx` - coordinate offer selection, filtering, and acceptance across the screens.
+- `map/GameplayMap.web.tsx` and `map/WorldMapScene.web.ts` - preview selected offer endpoints and route.
+
+## Version 0.0009 - Bundled port route calculations
+**Date:** 2026-11-27 | **Commit(s):** e7203340f141ec9331cf0ab01e9c7d5c18f19486 | **Stats:** +188 / -74
+
+### Summary
+- Added generated bundled port-route data and a check that detects stale generated routes.
+- Added route data validation to the Android APK workflow and connected offer selection to map previews.
+
+### Changes
+- **NEW FILE:** `scripts/generate-port-routes.ts` (43 lines) - generate or check the bundled port-route catalog.
+- **NEW FILE:** `game/navigation/bundledPortRoutes.ts` (13 lines) and `game/navigation/generatedPortRoutes.json` (1 line) - provide generated route data to the app.
+- `.github/workflows/android-apk.yml`, `package.json`, and `game/navigation/navigationConstants.ts` - validate route data and expose its generation/check commands.
+- `app/index.tsx`, `map/GameplayMap.tsx`, `map/GameplayMap.web.tsx`, `map/WorldMapScene.web.ts`, and `game/state/useGameStore.ts` - integrate bundled route state and offer previews.
 
 ### Notes
-- Based on the reviewed branch diff and commit `0.0010 Main UI update`.
+- Commit subject: `0.0009 More ports, prebuild route calculations`.
+
+## Version 0.0008 - Company profile, fleet, and economy
+**Date:** 2026-11-27 | **Commit(s):** cd4ffd6583b17317de0a83608240cd7528cd8c66 | **Stats:** +731 / -265
+
+### Summary
+- Added first-launch company and home-port setup, plus profile management.
+- Expanded vessel ownership and cargo handling and updated economy and route behavior for the fleet.
+
+### Changes
+- **NEW FILE:** `app/welcome.tsx` (36 lines) and `app/profile.tsx` (48 lines) - collect and manage company identity and home port.
+- **NEW FILE:** `ui/HomePortPicker.tsx` (51 lines) - select the player home port.
+- **NEW FILE:** `map/routePreparation.test.ts` (15 lines) - cover route preparation.
+- `game/core/gameRules.ts`, `game/core/gameTypes.ts`, `game/core/gameConstants.ts`, and `game/core/voyageCalculations.ts` - support vessel types, fleet commands, and related game rules.
+- `game/state/useGameStore.ts` and `game/persistence/gameSave.ts` - track and persist profile and fleet state.
+- `game/navigation/`, `map/`, `ui/CargoBoard.tsx`, and `ui/TopBar.tsx` - update route behavior and fleet-facing screens.
+
+### Notes
+- Commit subject: `0.0008 Profile, more vessels, cargo economy`.
+
+## Version 0.0007a - Commit and version log workflow
+**Date:** 2026-11-27 | **Commit(s):** 8c10c58febe80970ecf74fe8cae69d871ae169b2 | **Stats:** +4 / -4
+
+### Summary
+- Clarified that human authorization is required for commits and merges and that authorized changes must include an accurate version-log update.
+
+### Changes
+- `AGENTS.md` and `docs/WorkingDocs/versionlog.md` - establish the commit authorization and version-history workflow.
+
+### Notes
+- Commit subject: `0.0007a docs`.
+
+## Version 0.0007 - Cargo amounts and partial loads
+**Date:** 2026-11-27 | **Commit(s):** d9bce85e5e16a54fdc29063f3af9cf77cbe83e26 | **Stats:** +42 / -17
+
+### Summary
+- Added cargo tonnage to offers and allowed a vessel to accept the quantity it can carry.
+- Changed cargo-board value comparisons from payout per distance to payout per ton.
+
+### Changes
+- `game/core/cargoEconomy.ts`, `game/core/gameConstants.ts`, `game/core/gameTypes.ts`, and `game/core/gameRules.ts` - define offer quantities and load cargo within vessel capacity.
+- `ui/CargoBoard.tsx` and `app/vessels.tsx` - display and compare cargo quantities and remaining load.
+- `game/persistence/gameSave.ts` and `docs/WorkingDocs/gameflow.md` - persist and document the quantity behavior.
+
+### Notes
+- Commit subject: `0.0007 Cargo amounts and partial loads`.
+
+## Version Unversioned - Restore project documentation and save guidance
+**Date:** 2026-11-27 | **Commit(s):** df2eda0b7fb9fe9e35ca6b984d5936eab382d8c1 | **Stats:** +256 / -80
+
+### Summary
+- Restored the project documentation and version history after an earlier cleanup.
+- Clarified documentation ownership and current product/save guidance and updated local save handling.
+
+### Changes
+- `docs/WorkingDocs/CONTEXT.md`, `PROJECT_INFO.md`, `design.md`, and `gameflow.md` - restore and clarify current project guidance.
+- **NEW FILE:** `docs/WorkingDocs/documentation-workflow.md` (27 lines) - assign documentation fact ownership and maintenance steps.
+- **NEW FILE:** `docs/WorkingDocs/cleanup-review-prompt.md` (3 lines) - record the cleanup review prompt.
+- **NEW FILE:** `docs/WorkingDocs/versionlog.md` (141 lines) - restore the reviewed project history.
+- `readme.md` and `AGENTS.md` - align project entry guidance.
+- `game/persistence/gameSave.ts` and `game/state/useGameStore.ts` - adjust current local save behavior.
+- **NEW FILE:** `skills/toolsskills/code-cleanup/SKILL.md` (12 lines) and `skills/toolsskills/documentation-maintenance/SKILL.md` (10 lines) - document local cleanup and documentation workflows.
+- `skills/mobilegamedev-gram/SKILL.md` - align the project router with the restored documentation.
+
+### Notes
+- Commit subject: `Restore project docs and version history`.
+## Version 0.00061 - Number formatting and gameplay UI
+**Date:** 2026-11-27 | **Commit(s):** 09dc2272d29a91cb565b4c2f05e13014ae65ee4b, 6b9b1187d19fbfffddf1e2228dafe2758302eb32 | **Stats:** +761 / -116
+
+### Summary
+- Added shared number, currency, and duration formatting with focused tests.
+- Expanded vessel and cargo-board screens and connected map and tab navigation.
+
+### Changes
+- **NEW FILE:** `shared/numberFormat.ts` (329 lines) and `shared/numberFormat.test.ts` (40 lines) - provide and check localized number and currency presentation.
+- **NEW FILE:** `shared/durationFormat.ts` (28 lines) and `shared/durationFormat.test.ts` (34 lines) - provide and check duration presentation.
+- **NEW FILE:** `shared/CountryFlag.tsx` (24 lines) and `shared/countryCodes.ts` (17 lines) - render country flags from country codes.
+- **NEW FILE:** `app/vessels.tsx` (83 lines) - show vessel and voyage status.
+- `app/_layout.tsx`, `app/world-map.web.tsx`, `ui/CargoBoard.tsx`, and `ui/TopBar.tsx` - add vessel navigation and present gameplay values consistently.
+- `game/core/gameRules.ts` - update delivery notices.
+
+### Notes
+- Commits: `0.00061 UI updates` and `0.00061a UI updates`; the second refines adaptive formatting and the related screens.
+
 ## Version 0.0006 - Offer generation
 **Date:** 2026-11-27 | **Commit(s):** 4279068f2924d1a5f25caf46344eb851077885c3 | **Stats:** +421 / -107
 
