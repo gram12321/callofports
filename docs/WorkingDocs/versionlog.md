@@ -26,6 +26,38 @@ Put newest entries immediately below these instructions, in reverse chronologica
 - Relevant limitations or follow-up notes.
 ```
 
+## Version unversioned - Merge finance foundation
+**Date:** 2026-11-27 | **Commit(s):** merge source `agents/i-want-to-import-winemaker04-finance-system-we` | **Stats:** +194 / -8 (excluding log changes)
+
+### Summary
+- Integrated finance reporting and vessel depreciation with the continuous cargo market and bundled routes.
+
+### Changes
+- `app/_layout.tsx` and `app/finance.tsx` - add finance navigation alongside the cargo board and show finance statements.
+- **NEW FILE:** `game/core/financeCalculations.ts` (29 lines) - derives period income and depreciation outside the UI.
+- **NEW FILE:** `game/core/financeCalculations.test.ts` (24 lines) - checks cash reconciliation and vessel depreciation.
+- `game/core/gameRules.ts`, `game/core/gameTypes.ts`, and `game/core/gameConstants.ts` - record cash flows, including main's admin cash action, and value vessels.
+- `game/persistence/gameSave.ts` and `game/state/useGameStore.ts` - save finance state while retaining main's current offer schedule and bundled routes.
+- `app/vessels.tsx` - explicitly types the existing purchase selection; `docs/WorkingDocs/design.md` and `docs/WorkingDocs/gameflow.md` record the finance rules.
+
+### Notes
+- Older saves require a reset. Typecheck and focused finance and cargo-market tests passed; native UI was not verified.
+
+## Version unversioned - Finance foundation
+**Date:** 2026-11-27 | **Commit(s):** `5b0636d` | **Stats:** +149 / -6 (excluding this log entry)
+
+### Summary
+- Added finance statements, recorded cash movements, and linear vessel depreciation.
+
+### Changes
+- **NEW FILE:** `app/finance.tsx` (112 lines) - displays income, balance, and cash flow.
+- `app/_layout.tsx` - adds finance navigation.
+- `game/core/gameConstants.ts`, `game/core/gameTypes.ts`, and `game/core/gameRules.ts` - define vessel useful lives, finance history, and valuation.
+- `game/persistence/gameSave.ts` and `game/state/useGameStore.ts` - validate and save the new state.
+
+### Notes
+- Existing saves require a reset. Typechecking was blocked by missing dependencies.
+
 ## Version Unversioned - Merge SeaRoute and cargo market
 **Date:** 2026-11-27 | **Commit(s):** merge source `agents/lets-look-at-the-corrent-offer-generation-code` | **Stats:** +808 / -128
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, Dialog, Portal, Surface, Text } from 'react-native-paper';
 import { CARGO_TYPES, PORTS, VESSEL_TYPES } from '../game/core/gameConstants';
+import type { VesselTypeId } from '../game/core/gameTypes';
 import { calculateVoyageDurationHours } from '../game/core/voyageCalculations';
 import { useGameStore } from '../game/state/useGameStore';
 import { formatDurationHours } from '../shared/durationFormat';
@@ -19,7 +20,7 @@ export default function VesselsScreen() {
   const purchaseVessel = useGameStore((state) => state.purchaseVessel);
   const depart = useGameStore((state) => state.depart);
   const [purchaseDialogVisible, setPurchaseDialogVisible] = useState(false);
-  const [selectedVesselTypeId, setSelectedVesselTypeId] = useState(VESSEL_TYPES[0]?.id ?? '');
+  const [selectedVesselTypeId, setSelectedVesselTypeId] = useState<VesselTypeId>(VESSEL_TYPES[0].id);
   const [sortField, setSortField] = useState<'name' | 'speed' | 'capacity' | 'price'>('name');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const sortedVesselTypes = [...VESSEL_TYPES].sort((left, right) => {

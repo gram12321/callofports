@@ -27,9 +27,19 @@ export type RouteCatalog = Record<string, WaterRoute>;
 export type Vessel = {
   id: string;
   typeId: VesselTypeId;
+  purchasedAtHours: number;
   portId: PortId;
   activeCargo: CargoOffer | null;
   voyageHoursRemaining: number | null;
+};
+
+export type FinanceTransaction = {
+  id: string;
+  elapsedGameHours: number;
+  description: string;
+  amount: number;
+  category: 'income' | 'capital';
+  cashAfter: number;
 };
 
 export type GameState = {
@@ -37,6 +47,7 @@ export type GameState = {
   companyName: string;
   hasCompletedWelcome: boolean;
   cash: number;
+  financeTransactions: FinanceTransaction[];
   homePort: PortId | null;
   vessels: Vessel[];
   elapsedGameHours: number;

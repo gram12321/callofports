@@ -24,6 +24,7 @@ function isVessel(value: unknown): boolean {
   const vessel = value as Partial<GameState['vessels'][number]>;
   return typeof vessel.id === 'string'
     && VESSEL_TYPES.some((type) => type.id === vessel.typeId)
+    && typeof vessel.purchasedAtHours === 'number' && Number.isFinite(vessel.purchasedAtHours)
     && PORTS.some((port) => port.id === vessel.portId)
     && (vessel.activeCargo === null || isCargoOffer(vessel.activeCargo))
     && (vessel.voyageHoursRemaining === null || (typeof vessel.voyageHoursRemaining === 'number' && Number.isFinite(vessel.voyageHoursRemaining)))
@@ -73,6 +74,7 @@ function isGameState(value: unknown): value is GameSave {
     && typeof state.companyName === 'string' && state.companyName.length <= 40
     && typeof state.hasCompletedWelcome === 'boolean'
     && typeof state.cash === 'number' && Number.isFinite(state.cash)
+    && Array.isArray(state.financeTransactions) && state.financeTransactions.every((transaction) => !!transaction && typeof transaction.id === 'string' && typeof transaction.elapsedGameHours === 'number' && Number.isFinite(transaction.elapsedGameHours) && typeof transaction.description === 'string' && typeof transaction.amount === 'number' && Number.isFinite(transaction.amount) && (transaction.category === 'income' || transaction.category === 'capital') && typeof transaction.cashAfter === 'number' && Number.isFinite(transaction.cashAfter))
     && (state.homePort === null || PORTS.some((port) => port.id === state.homePort))
     && Array.isArray(state.vessels) && state.vessels.every(isVessel)
     && (state.vessels.length === 0 || state.homePort !== null)

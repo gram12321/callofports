@@ -16,6 +16,7 @@ export function createNewGame(routes: RouteCatalog): GameState {
     companyName: '',
     hasCompletedWelcome: false,
     cash: STARTING_CASH,
+    financeTransactions: [{ id: 'finance-1', elapsedGameHours: 0, description: 'Starting company capital', amount: STARTING_CASH, category: 'capital', cashAfter: STARTING_CASH }],
     homePort: null,
     vessels: [],
     elapsedGameHours: 0,
@@ -34,7 +35,8 @@ export function setHomePort(state: GameState, portId: PortId): GameState {
 
 export function addCash(state: GameState, amount: number): GameState {
   if (!Number.isSafeInteger(amount) || amount <= 0 || !Number.isSafeInteger(state.cash + amount)) return state;
-  return { ...state, cash: state.cash + amount, notice: `${formatEuro(amount)} added to your balance.` };
+  const cash = state.cash + amount;
+  return { ...state, cash, financeTransactions: [...state.financeTransactions, { id: `finance-${state.financeTransactions.length + 1}`, elapsedGameHours: state.elapsedGameHours, description: 'Admin cash added', amount, category: 'capital', cashAfter: cash }], notice: `${formatEuro(amount)} added to your balance.` };
 }
 
 export function buyVessel(state: GameState, typeId: VesselTypeId): GameState {
@@ -45,6 +47,7 @@ export function buyVessel(state: GameState, typeId: VesselTypeId): GameState {
   const vessel: Vessel = {
     id: `vessel-${state.vessels.length + 1}`,
     typeId,
+    purchasedAtHours: state.elapsedGameHours,
     portId: state.homePort,
     activeCargo: null,
     voyageHoursRemaining: null,
@@ -52,6 +55,7 @@ export function buyVessel(state: GameState, typeId: VesselTypeId): GameState {
   return {
     ...state,
     cash: state.cash - vesselType.price,
+    financeTransactions: [...state.financeTransactions, { id: `finance-${state.financeTransactions.length + 1}`, elapsedGameHours: state.elapsedGameHours, description: `${vesselType.name} purchased`, amount: -vesselType.price, category: 'capital', cashAfter: state.cash - vesselType.price }],
     vessels: [...state.vessels, vessel],
     notice: `${vesselType.name} purchased and stationed in ${PORTS.find((port) => port.id === state.homePort)?.city}.`,
   };
@@ -149,7 +153,8 @@ export function advanceTime(state: GameState, hours: number): GameState {
       const city = PORTS.find((port) => port.id === vessel.activeCargo?.destination)?.city;
       return `${type.name} delivered in ${city}`;
     }).join('; ');
-    return { ...updatedState, vessels: completedVessels, cash: updatedState.cash + earnedTotal, notice: `${deliverySummary}. Earned ${formatEuro(earnedTotal)}.` };
+    const cash = updatedState.cash + earnedTotal;
+    return { ...updatedState, vessels: completedVessels, cash, financeTransactions: earnedTotal > 0 ? [...updatedState.financeTransactions, { id: `finance-${updatedState.financeTransactions.length + 1}`, elapsedGameHours, description: `${arrivals.length > 1 ? 'Cargo deliveries' : 'Cargo delivery'}`, amount: earnedTotal, category: 'income', cashAfter: cash }] : updatedState.financeTransactions, notice: `${deliverySummary}. Earned ${formatEuro(earnedTotal)}.` };
   }
 
   if (underway.length) {
@@ -157,4 +162,12 @@ export function advanceTime(state: GameState, hours: number): GameState {
     return { ...updatedState, vessels: completedVessels, notice: `Underway. ${formatDurationHours(nextArrival)} until the next arrival.` };
   }
   return { ...updatedState, vessels: completedVessels, notice: `Time advanced by ${formatDurationHours(hours)}.` };
+}
+
+export function calculateVesselValue(vessel: Vessel, elapsedGameHours: number): number {
+  const type = VESSEL_TYPES.find((candidate) => candidate.id === vessel.typeId);
+  if (!type) return 0;
+  const ageHours = Math.max(0, elapsedGameHours - vessel.purchasedAtHours);
+  const remainingValueRatio = Math.max(0, 1 - ageHours / type.usefulLifeHours);
+  return Math.round(type.price * remainingValueRatio);
 }
