@@ -52,7 +52,7 @@ export type WaterRoute = { points: GeoPoint[]; distanceKm: number; passages: str
 
 // Mark the connected navigable ocean, including explicitly modelled passages.
 // This avoids snapping ports into isolated inland lakes or pockets of water.
-export async function findOceanConnectedCells(): Promise<Uint8Array> {
+export async function findOceanConnectedCells(onProgress?: (visited: number, total: number) => void): Promise<Uint8Array> {
   const count = GRID_WIDTH * GRID_HEIGHT, connected = new Uint8Array(count), queue = new Int32Array(count);
   const seed = toCell({ lat: 30, lon: -40 });
   if (isLand(seed)) throw new Error('The ocean seed is not navigable.');
@@ -67,8 +67,12 @@ export async function findOceanConnectedCells(): Promise<Uint8Array> {
       add(ny * GRID_WIDTH + wrap(x + dx));
     }
     for (const edge of passageEdges.get(id) ?? []) add(edge.to);
-    if (head % 12000 === 0) await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    if (head % 12000 === 0) {
+      onProgress?.(head, count);
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    }
   }
+  onProgress?.(head, count);
   return connected;
 }
 
@@ -96,7 +100,7 @@ export function oceanWaterCellAt(point: GeoPoint, connected: Uint8Array): GeoPoi
   return connected[id] ? cellPoint(id) : null;
 }
 // Yield periodically so global searches do not monopolize the browser UI thread.
-export async function findWaterRoute(start: GeoPoint, end: GeoPoint, signal?: AbortSignal): Promise<WaterRoute | null> {
+export async function findWaterRoute(start: GeoPoint, end: GeoPoint, signal?: AbortSignal, onProgress?: (expandedCells: number) => void): Promise<WaterRoute | null> {
   if (![start.lat, start.lon, end.lat, end.lon].every(Number.isFinite) || Math.abs(start.lat) > 90 || Math.abs(end.lat) > 90 || Math.abs(start.lon) > 180 || Math.abs(end.lon) > 180) return null;
   const from = toCell(start), to = toCell(end);
   // Never silently snap a newly added point across a coastline.
@@ -121,7 +125,10 @@ export async function findWaterRoute(start: GeoPoint, end: GeoPoint, signal?: Ab
       visit(next, distanceKm(here, cellPoint(next)));
     }
     for (const edge of passageEdges.get(id) ?? []) visit(edge.to, edge.distance);
-    if (++iterations % 4000 === 0) await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    if (++iterations % 4000 === 0) {
+      onProgress?.(iterations);
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    }
   }
   const ids: number[] = []; for (let id = to; id !== -1; id = previous[id]) ids.push(id); ids.reverse();
   const points = [cellPoint(ids[0])], passages: string[] = [];

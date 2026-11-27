@@ -1,9 +1,9 @@
-import { CARGO_TYPES, INITIAL_RANDOM_SEED, OFFER_REFRESH_HOURS, PARTIAL_LOAD_PAYOUT_PENALTY, PORTS, SHIP_CARGO_CAPACITY_TONS, SHIP_PRICE, STARTING_CASH } from './gameConstants';
+import { CARGO_TYPES, INITIAL_RANDOM_SEED, OFFER_REFRESH_HOURS, PARTIAL_LOAD_PAYOUT_PENALTY, PORTS, STARTING_CASH, VESSEL_TYPES } from './gameConstants';
 import { createOffers, initialCountryEconomy, initialOfferCounts, initialPortEconomy, refreshOffers } from './cargoEconomy';
 import { calculateVoyageDurationHours } from './voyageCalculations';
 import { formatDurationHours } from '../../shared/durationFormat';
 import { formatEuro } from '../../shared/numberFormat';
-import type { CountryEconomy, GameState, PortEconomy, PortId, RouteCatalog } from './gameTypes';
+import type { CargoOffer, CountryEconomy, GameState, PortEconomy, PortId, RouteCatalog, Vessel, VesselTypeId } from './gameTypes';
 
 export function createNewGame(routes: RouteCatalog): GameState {
   const portEconomy = initialPortEconomy();
@@ -12,29 +12,42 @@ export function createNewGame(routes: RouteCatalog): GameState {
   const generated = createOffers({ routes, portEconomy, countryEconomy, elapsedGameHours: 0 }, initialCounts.seed, initialCounts.counts);
   return {
     routes,
+    companyName: '',
+    hasCompletedWelcome: false,
     cash: STARTING_CASH,
-    hasShip: false,
-    shipPort: 'rotterdam',
+    homePort: null,
+    vessels: [],
     elapsedGameHours: 0,
     nextOfferRefreshAtHours: OFFER_REFRESH_HOURS,
     offers: generated.offers,
-    activeCargo: null,
     portEconomy,
     countryEconomy,
-    voyageHoursRemaining: null,
     randomSeed: generated.seed,
-    notice: 'Buy your first ship to start moving cargo.',
+    notice: 'Choose your home port, then buy your first vessel.',
   };
 }
 
-export function buyShip(state: GameState): GameState {
-  if (state.hasShip) return { ...state, notice: 'You already own a ship.' };
-  if (state.cash < SHIP_PRICE) return { ...state, notice: 'Not enough cash to buy this ship.' };
+export function setHomePort(state: GameState, portId: PortId): GameState {
+  return { ...state, homePort: portId, notice: `Home port set to ${PORTS.find((port) => port.id === portId)?.city}. Future vessels will be stationed there.` };
+}
+
+export function buyVessel(state: GameState, typeId: VesselTypeId): GameState {
+  const vesselType = VESSEL_TYPES.find((item) => item.id === typeId);
+  if (!vesselType) return state;
+  if (!state.homePort) return { ...state, notice: 'Choose a home port before buying a vessel.' };
+  if (state.cash < vesselType.price) return { ...state, notice: `Not enough cash to buy the ${vesselType.name}.` };
+  const vessel: Vessel = {
+    id: `vessel-${state.vessels.length + 1}`,
+    typeId,
+    portId: state.homePort,
+    activeCargo: null,
+    voyageHoursRemaining: null,
+  };
   return {
     ...state,
-    cash: state.cash - SHIP_PRICE,
-    hasShip: true,
-    notice: 'Ship purchased. Choose a cargo contract in Rotterdam.',
+    cash: state.cash - vesselType.price,
+    vessels: [...state.vessels, vessel],
+    notice: `${vesselType.name} purchased and stationed in ${PORTS.find((port) => port.id === state.homePort)?.city}.`,
   };
 }
 
@@ -47,88 +60,92 @@ export function setCountryEconomy(state: GameState, country: string, economy: Co
   return { ...state, countryEconomy: { ...state.countryEconomy, [country]: economy } };
 }
 
-export function acceptCargo(state: GameState, offerId: string): GameState {
-  if (!state.hasShip) return { ...state, notice: 'Buy a ship before accepting cargo.' };
-  if (state.activeCargo) return { ...state, notice: 'Deliver your current cargo first.' };
-
-  const offer = state.offers.find(
-    (candidate) => candidate.id === offerId && candidate.origin === state.shipPort,
-  );
-  if (!offer) return { ...state, notice: 'That cargo is no longer available here.' };
-
-  const loadedTons = Math.min(offer.amountTons, SHIP_CARGO_CAPACITY_TONS);
+export function calculateCargoLoad(offer: CargoOffer, capacityTons: number): { loaded: CargoOffer; remaining: CargoOffer | null } {
+  const loadedTons = Math.min(offer.amountTons, capacityTons);
   const loadedFraction = loadedTons / offer.amountTons;
   const payoutMultiplier = loadedTons < offer.amountTons ? 1 - PARTIAL_LOAD_PAYOUT_PENALTY : 1;
-  const loadedOffer = { ...offer, amountTons: loadedTons, basePayout: Math.round(offer.basePayout * loadedFraction * payoutMultiplier), payout: Math.round(offer.payout * loadedFraction * payoutMultiplier) };
+  const loaded: CargoOffer = {
+    ...offer,
+    amountTons: loadedTons,
+    basePayout: Math.round(offer.basePayout * loadedFraction * payoutMultiplier),
+    payout: Math.round(offer.payout * loadedFraction * payoutMultiplier),
+  };
   const remainingTons = offer.amountTons - loadedTons;
-  const remainingOffer = remainingTons > 0
-    ? { ...offer, amountTons: remainingTons, basePayout: Math.round(offer.basePayout * (1 - loadedFraction)), payout: Math.round(offer.payout * (1 - loadedFraction)) }
-    : null;
+  const remaining = remainingTons > 0 ? {
+    ...offer,
+    amountTons: remainingTons,
+    basePayout: Math.round(offer.basePayout * (1 - loadedFraction)),
+    payout: Math.round(offer.payout * (1 - loadedFraction)),
+  } : null;
+  return { loaded, remaining };
+}
 
+export function acceptCargo(state: GameState, offerId: string, vesselId: string): GameState {
+  const vessel = state.vessels.find((candidate) => candidate.id === vesselId);
+  if (!vessel) return { ...state, notice: 'That vessel is no longer available.' };
+  if (vessel.activeCargo || vessel.voyageHoursRemaining !== null) return { ...state, notice: 'Choose a vessel with an empty hold that is in port.' };
+  const offer = state.offers.find((candidate) => candidate.id === offerId && candidate.origin === vessel.portId);
+  if (!offer) return { ...state, notice: 'That cargo is no longer available at this vessel’s port.' };
+
+  const vesselType = VESSEL_TYPES.find((candidate) => candidate.id === vessel.typeId)!;
+  const { loaded, remaining } = calculateCargoLoad(offer, vesselType.capacityTons);
   return {
     ...state,
-    offers: state.offers.flatMap((candidate) => candidate.id !== offerId ? [candidate] : remainingOffer ? [remainingOffer] : []),
-    activeCargo: loadedOffer,
-    notice: `Loaded ${loadedTons.toLocaleString()} t. Sail to ${PORTS.find((port) => port.id === offer.destination)?.city}.`,
+    offers: state.offers.flatMap((candidate) => candidate.id !== offerId ? [candidate] : remaining ? [remaining] : []),
+    vessels: state.vessels.map((candidate) => candidate.id === vesselId ? { ...candidate, activeCargo: loaded } : candidate),
+    notice: `${vesselType.name} loaded with ${loaded.amountTons} t. Sail to ${PORTS.find((port) => port.id === offer.destination)?.city}.`,
   };
 }
 
-export function startVoyage(state: GameState): GameState {
-  if (!state.hasShip || !state.activeCargo) {
-    return { ...state, notice: 'Accept a cargo contract before departure.' };
-  }
-  if (state.voyageHoursRemaining !== null) {
-    return { ...state, notice: 'Your vessel is already underway.' };
-  }
-
-  const travelHours = calculateVoyageDurationHours(state.activeCargo.distanceKm);
+export function startVoyage(state: GameState, vesselId: string): GameState {
+  const vessel = state.vessels.find((candidate) => candidate.id === vesselId);
+  if (!vessel?.activeCargo) return { ...state, notice: 'Load cargo before departure.' };
+  if (vessel.voyageHoursRemaining !== null) return { ...state, notice: 'This vessel is already underway.' };
+  const vesselType = VESSEL_TYPES.find((candidate) => candidate.id === vessel.typeId)!;
+  const travelHours = calculateVoyageDurationHours(vessel.activeCargo.distanceKm, vesselType.speedKmh);
   return {
     ...state,
-    voyageHoursRemaining: travelHours,
-    notice: `Departed. Estimated travel time: ${formatDurationHours(travelHours)}.`,
-  };
-}
-
-function completeDelivery(state: GameState): GameState {
-  const delivered = state.activeCargo;
-  if (!delivered) return state;
-  const destination = PORTS.find((port) => port.id === delivered.destination);
-  const earned = Math.round(delivered.payout * Math.max(0, 1 - Math.max(0, state.elapsedGameHours - delivered.deadlineAtHours) / delivered.decayPeriodHours));
-  return {
-    ...state,
-    cash: state.cash + earned,
-    shipPort: delivered.destination,
-    activeCargo: null,
-    voyageHoursRemaining: null,
-    notice: `Delivered ${CARGO_TYPES.find((cargo) => cargo.id === delivered.cargoType)?.name} in ${destination?.city}. Earned ${formatEuro(earned)}.`,
+    vessels: state.vessels.map((candidate) => candidate.id === vesselId ? { ...candidate, voyageHoursRemaining: travelHours } : candidate),
+    notice: `${vesselType.name} departed. Estimated travel time: ${formatDurationHours(travelHours)}.`,
   };
 }
 
 export function advanceTime(state: GameState, hours: number): GameState {
   if (hours <= 0) return state;
-
-  if (state.voyageHoursRemaining === null) {
-    return refreshOffers({
-      ...state,
-      elapsedGameHours: state.elapsedGameHours + hours,
-      notice: `Time advanced by ${formatDurationHours(hours)}.`,
-    });
-  }
-
-  const elapsedThisStep = Math.min(hours, state.voyageHoursRemaining);
-  const remainingHours = state.voyageHoursRemaining - elapsedThisStep;
+  const underway = state.vessels.filter((vessel) => vessel.voyageHoursRemaining !== null);
+  const firstArrivalHours = underway.length ? Math.min(...underway.map((vessel) => vessel.voyageHoursRemaining!)) : hours;
+  const elapsedThisStep = Math.min(hours, firstArrivalHours);
+  const elapsedGameHours = state.elapsedGameHours + elapsedThisStep;
   const updatedState = refreshOffers({
     ...state,
-    elapsedGameHours: state.elapsedGameHours + elapsedThisStep,
-    voyageHoursRemaining: remainingHours,
+    elapsedGameHours,
+    vessels: state.vessels.map((vessel) => vessel.voyageHoursRemaining === null
+      ? vessel
+      : { ...vessel, voyageHoursRemaining: Math.max(0, vessel.voyageHoursRemaining - elapsedThisStep) }),
   });
 
-  if (remainingHours <= 0.000001) {
-    return completeDelivery({ ...updatedState, voyageHoursRemaining: 0 });
+  const arrivals = updatedState.vessels.filter((vessel) => vessel.voyageHoursRemaining !== null && vessel.voyageHoursRemaining <= 0.000001 && vessel.activeCargo);
+  let earnedTotal = 0;
+  const arrivingIds = new Set(arrivals.map((vessel) => vessel.id));
+  const completedVessels = updatedState.vessels.map((vessel) => {
+    if (!arrivingIds.has(vessel.id) || !vessel.activeCargo) return vessel;
+    const cargo = vessel.activeCargo;
+    earnedTotal += Math.round(cargo.payout * Math.max(0, 1 - Math.max(0, elapsedGameHours - cargo.deadlineAtHours) / cargo.decayPeriodHours));
+    return { ...vessel, portId: cargo.destination, activeCargo: null, voyageHoursRemaining: null };
+  });
+
+  if (arrivals.length) {
+    const deliverySummary = arrivals.map((vessel) => {
+      const type = VESSEL_TYPES.find((item) => item.id === vessel.typeId)!;
+      const city = PORTS.find((port) => port.id === vessel.activeCargo?.destination)?.city;
+      return `${type.name} delivered in ${city}`;
+    }).join('; ');
+    return { ...updatedState, vessels: completedVessels, cash: updatedState.cash + earnedTotal, notice: `${deliverySummary}. Earned ${formatEuro(earnedTotal)}.` };
   }
 
-  return {
-    ...updatedState,
-    notice: `Underway. ${formatDurationHours(remainingHours)} until arrival.`,
-  };
+  if (underway.length) {
+    const nextArrival = Math.min(...completedVessels.filter((vessel) => vessel.voyageHoursRemaining !== null).map((vessel) => vessel.voyageHoursRemaining!));
+    return { ...updatedState, vessels: completedVessels, notice: `Underway. ${formatDurationHours(nextArrival)} until the next arrival.` };
+  }
+  return { ...updatedState, vessels: completedVessels, notice: `Time advanced by ${formatDurationHours(hours)}.` };
 }

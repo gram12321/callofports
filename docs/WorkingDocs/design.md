@@ -11,6 +11,8 @@ This document records confirmed direction and open questions. It does not specif
 - Defer backend services, accounts, cloud sync, iOS, and web release unless explicitly approved.
 - Keep the current player's save on the device/browser. Do not add login, accounts, or a security/identity layer. Provide a reset action that deletes the local save.
 - The game is early development and not live. Do not version saves or preserve compatibility with earlier save shapes, tables, or keys; no migration or legacy fallback is wanted, and data loss is acceptable. Incompatible or malformed stored data must fail visibly or be deliberately reset, never silently replaced with defaults.
+- On first launch, introduce the game and ask the player for a company name and home port. Keep the home port out of the main gameplay UI; manage it from the player profile. Changing it affects future vessel purchases and does not relocate vessels already owned. See [implemented fleet and profile rules](gameflow.md) for vessel stats, cargo handling, and shared-clock behavior.
+- Resetting game progress keeps the company name and home port, and does not repeat first-launch onboarding on that device.
 
 ## Open design questions
 

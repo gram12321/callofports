@@ -6,16 +6,21 @@ import { Text } from 'pixi.js';
 const WORLD_W = GRID_WIDTH, WORLD_H = GRID_HEIGHT;
 const project = (p: GeoPoint) => ({ x: (p.lon + 180) * 4, y: (90 - p.lat) * 4 });
 
+export type GameplayVesselMarker = { point: GeoPoint; route: WaterRoute | null; progress?: number; color: number; label: string };
+
 export class WorldMapScene {
   private app = new Application();
   private world = new Container();
   private overlay = new Graphics();
   private ship = new Graphics();
+  private fleetRoutes = new Graphics();
+  private fleetShips = new Container();
   private markers = new Graphics();
   private routeMarkers = new Graphics();
   private cityLabels: { point: { x: number; y: number }; label: Text }[] = [];
   private observer?: ResizeObserver;
   private route: WaterRoute | null = null;
+  private gameplayFleet: GameplayVesselMarker[] = [];
   private manualShip = false;
   private elapsed = 0;
   private dragging: { x: number; y: number } | null = null;
@@ -35,7 +40,7 @@ export class WorldMapScene {
       pixels.data.set([...color, 255], i * 4);
     }
     ctx.putImageData(pixels, 0, 0);
-    this.world.addChild(new Sprite(Texture.from(canvas)), this.markers, this.overlay, this.routeMarkers, this.ship);
+    this.world.addChild(new Sprite(Texture.from(canvas)), this.markers, this.overlay, this.routeMarkers, this.ship, this.fleetRoutes, this.fleetShips);
     this.app.stage.addChild(this.world);
     for (const city of MAP_CITIES) {
       const label = new Text({ text: city.city, resolution: Math.min(window.devicePixelRatio || 1, 2), style: { fontFamily: 'sans-serif', fontSize: 13, fill: 0xffffff, stroke: { color: 0x143e50, width: 3 } } });
@@ -58,6 +63,7 @@ export class WorldMapScene {
     this.markers.clear();
     this.routeMarkers.clear();
     this.ship.scale.set(1 / this.zoom);
+    this.renderGameplayFleet();
     const fixpoints = this.showFixpoints ? MAP_PLACES : [];
     for (const place of fixpoints) { const p = project(place); this.markers.circle(p.x, p.y, 3 / this.zoom).fill(0xeac878); }
     for (const city of MAP_CITIES) { const p = project(city); this.markers.circle(p.x, p.y, 2.5 / this.zoom).fill(0xffffff); }
@@ -123,6 +129,64 @@ export class WorldMapScene {
     this.ship.circle(0, 0, 5).fill(0xffffff).circle(0, 0, 2).fill(0x143e50);
     if (progress !== undefined && this.route) this.positionShip(Math.max(0, Math.min(1, progress)));
     else if (point) { const p = project(point); this.ship.position.set(p.x, p.y); }
+  }
+  setGameplayFleet(fleet: GameplayVesselMarker[]) {
+    this.gameplayFleet = fleet;
+    this.manualShip = true;
+    this.layoutLabels();
+  }
+  private renderGameplayFleet() {
+    this.fleetRoutes.clear();
+    this.fleetShips.removeChildren().forEach((child) => child.destroy());
+    this.gameplayFleet.forEach((vessel, index) => {
+      if (vessel.route?.points.length) this.drawRoute(this.fleetRoutes, vessel.route, vessel.color, 1.5 / this.zoom);
+      const position = vessel.route && vessel.progress !== undefined
+        ? this.pointAlongRoute(vessel.route, vessel.progress)
+        : vessel.point;
+      const point = project(position);
+      const samePort = this.gameplayFleet.filter((other) => other.point.lat === vessel.point.lat && other.point.lon === vessel.point.lon);
+      if (samePort.length > 1) {
+        const groupIndex = samePort.indexOf(vessel);
+        const angle = (Math.PI * 2 * groupIndex) / samePort.length;
+        point.x += Math.cos(angle) * 8 / this.zoom;
+        point.y += Math.sin(angle) * 8 / this.zoom;
+      }
+      const marker = new Graphics().circle(0, 0, 5 / this.zoom).fill(vessel.color).stroke({ color: 0xffffff, width: 1.2 / this.zoom });
+      marker.position.set(point.x, point.y);
+      this.fleetShips.addChild(marker);
+    });
+  }
+  private drawRoute(graphics: Graphics, route: WaterRoute, color: number, width: number) {
+    let previous = project(route.points[0]);
+    graphics.moveTo(previous.x, previous.y);
+    for (const point of route.points.slice(1)) {
+      const next = project(point);
+      if (Math.abs(next.x - previous.x) > WORLD_W / 2) {
+        const unwrapped = next.x + (next.x < previous.x ? WORLD_W : -WORLD_W);
+        const boundary = unwrapped > previous.x ? WORLD_W : 0;
+        const y = previous.y + (next.y - previous.y) * (boundary - previous.x) / (unwrapped - previous.x);
+        graphics.lineTo(boundary, y).moveTo(boundary === 0 ? WORLD_W : 0, y);
+      }
+      graphics.lineTo(next.x, next.y);
+      previous = next;
+    }
+    graphics.stroke({ color, width, alpha: 0.85 });
+  }
+  private pointAlongRoute(route: WaterRoute, fraction: number): GeoPoint {
+    let remaining = route.distanceKm * Math.max(0, Math.min(1, fraction));
+    for (let i = 1; i < route.points.length; i++) {
+      const a = route.points[i - 1], b = route.points[i], length = distanceKm(a, b);
+      if (remaining <= length || i === route.points.length - 1) {
+        const t = length ? Math.min(1, remaining / length) : 0;
+        let lonDiff = b.lon - a.lon;
+        if (lonDiff > 180) lonDiff -= 360;
+        if (lonDiff < -180) lonDiff += 360;
+        const lon = ((a.lon + lonDiff * t + 540) % 360) - 180;
+        return { lat: a.lat + (b.lat - a.lat) * t, lon };
+      }
+      remaining -= length;
+    }
+    return route.points[route.points.length - 1];
   }
   private positionShip(fraction: number) {
     if (!this.route) return; let remaining = this.route.distanceKm * fraction;

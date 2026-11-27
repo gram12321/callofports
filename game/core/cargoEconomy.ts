@@ -19,21 +19,20 @@ import {
   OFFER_VARIATION_MAX,
   OFFER_VARIATION_MIN,
   PORTS,
-  VESSEL_SPEED_KMH,
 } from './gameConstants';
-import type { CargoOffer, CountryEconomy, GameState, PortEconomy } from './gameTypes';
+import type { CargoOffer, CountryEconomy, GameState, PortEconomy, PortId } from './gameTypes';
 
 function nextRandom(seed: number): { value: number; seed: number } {
   const nextSeed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   return { value: nextSeed / 0x1_0000_0000, seed: nextSeed };
 }
 
-export function initialPortEconomy(): Record<GameState['shipPort'], PortEconomy> {
+export function initialPortEconomy(): Record<PortId, PortEconomy> {
   return Object.fromEntries(PORTS.map((port) => [port.id, {
     size: port.size,
     incomingRatio: port.incomingRatio,
     goodsRatios: { ...INITIAL_PORT_GOODS_RATIOS[port.id] },
-  }])) as Record<GameState['shipPort'], PortEconomy>;
+  }])) as Record<PortId, PortEconomy>;
 }
 
 export function initialCountryEconomy(): Record<string, CountryEconomy> {
@@ -73,7 +72,7 @@ function normalRoll(seed: number): { value: number; seed: number } {
   return { value, seed: second.seed };
 }
 
-function createOffer(state: Pick<GameState, 'routes' | 'portEconomy' | 'countryEconomy' | 'elapsedGameHours'>, originId: GameState['shipPort'], seed: number): { offer?: CargoOffer; seed: number } {
+function createOffer(state: Pick<GameState, 'routes' | 'portEconomy' | 'countryEconomy' | 'elapsedGameHours'>, originId: PortId, seed: number): { offer?: CargoOffer; seed: number } {
   const origin = PORTS.find((port) => port.id === originId)!;
   const destinations = PORTS.flatMap((destination) => {
     if (destination.id === originId) return [];

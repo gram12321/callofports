@@ -1,4 +1,5 @@
-import { Tabs } from 'expo-router';
+import { Tabs, usePathname, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { PaperProvider } from 'react-native-paper';
 import { View } from 'react-native';
 import { useGameStore } from '../game/state/useGameStore';
@@ -7,6 +8,16 @@ import { TopBar } from '../ui/TopBar';
 export default function RootLayout() {
   const cash = useGameStore((state) => state.cash);
   const elapsedGameHours = useGameStore((state) => state.elapsedGameHours);
+  const routeStatus = useGameStore((state) => state.routeStatus);
+  const hasCompletedWelcome = useGameStore((state) => state.hasCompletedWelcome);
+  const pathname = usePathname();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (routeStatus !== 'ready') return;
+    if (!hasCompletedWelcome && pathname !== '/welcome') router.replace('/welcome');
+    else if (hasCompletedWelcome && pathname === '/welcome') router.replace('/');
+  }, [hasCompletedWelcome, pathname, routeStatus, router]);
 
   return (
     <PaperProvider>
@@ -18,6 +29,8 @@ export default function RootLayout() {
           <Tabs.Screen name="index" options={{ title: 'Home', tabBarLabel: 'Home' }} />
           <Tabs.Screen name="vessels" options={{ title: 'Vessels', tabBarLabel: 'Vessels' }} />
           <Tabs.Screen name="world-map" options={{ href: null }} />
+          <Tabs.Screen name="welcome" options={{ href: null }} />
+          <Tabs.Screen name="profile" options={{ href: null }} />
         </Tabs>
       </View>
     </PaperProvider>

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Divider, Searchbar, Surface, Text } from 'react-native-paper';
-import { CARGO_TYPES, PORTS } from '../game/core/gameConstants';
-import type { CargoOffer, PortId } from '../game/core/gameTypes';
+import { CARGO_TYPES, PORTS, VESSEL_TYPES } from '../game/core/gameConstants';
+import { calculateCargoLoad } from '../game/core/gameRules';
+import type { CargoOffer, PortId, Vessel } from '../game/core/gameTypes';
 import { CountryFlag } from '../shared/CountryFlag';
 import { formatDurationHours } from '../shared/durationFormat';
 import { formatEuro, formatNumber } from '../shared/numberFormat';
@@ -12,12 +13,10 @@ type SortField = 'origin' | 'destination' | 'cargoType' | 'distanceKm' | 'amount
 type SortDirection = 'asc' | 'desc';
 
 type CargoBoardProps = {
-  currentPort: PortId;
   offers: CargoOffer[];
-  hasShip: boolean;
-  hasActiveCargo: boolean;
+  vessels: Vessel[];
   elapsedGameHours: number;
-  onAccept: (offerId: string) => void;
+  onAccept: (offerId: string, vesselId: string) => void;
 };
 
 const money = (amount: number) => formatEuro(amount);
@@ -57,16 +56,21 @@ function getSortValue(offer: CargoOffer, field: SortField): string | number {
 
 const formatDuration = (hours: number) => formatDurationHours(Math.max(0, hours));
 
-export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elapsedGameHours, onAccept }: CargoBoardProps) {
+export function CargoBoard({ offers, vessels, elapsedGameHours, onAccept }: CargoBoardProps) {
   const [portFilter, setPortFilter] = useState<PortFilter>('current');
   const [portQuery, setPortQuery] = useState('');
   const [portPickerOpen, setPortPickerOpen] = useState(false);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
+  const [selectedVesselId, setSelectedVesselId] = useState<string | null>(null);
   const [sortField, setSortField] = useState<SortField>('payout');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
-  const selectedPort = portFilter === 'current' ? currentPort : portFilter === 'all' ? null : portFilter;
-  const filterLabel = selectedPort === null
+  const availablePortIds = new Set(vessels.filter((vessel) => !vessel.activeCargo && vessel.voyageHoursRemaining === null).map((vessel) => vessel.portId));
+  const hasVessels = vessels.length > 0;
+  const selectedPort = portFilter === 'all' || portFilter === 'current' ? null : portFilter;
+  const filterLabel = portFilter === 'current' && hasVessels
+    ? 'Ports with idle vessels'
+    : selectedPort === null
     ? 'All ports'
     : `From ${PORTS.find((port) => port.id === selectedPort)?.city ?? ''}`;
   const matchingPorts = useMemo(() => {
@@ -76,9 +80,9 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elaps
     );
   }, [portQuery]);
   const visibleOffers = useMemo(() => {
-    const filtered = selectedPort === null
-      ? offers
-      : offers.filter((offer) => offer.origin === selectedPort);
+    const filtered = portFilter === 'current' && hasVessels
+      ? offers.filter((offer) => availablePortIds.has(offer.origin))
+      : selectedPort === null ? offers : offers.filter((offer) => offer.origin === selectedPort);
     const direction = sortDirection === 'asc' ? 1 : -1;
 
     return [...filtered].sort((left, right) => {
@@ -89,11 +93,13 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elaps
         : String(leftValue).localeCompare(String(rightValue));
       return comparison * direction;
     });
-  }, [offers, selectedPort, sortDirection, sortField]);
+  }, [availablePortIds, hasVessels, offers, portFilter, selectedPort, sortDirection, sortField]);
   const selectedOffer = visibleOffers.find((offer) => offer.id === selectedOfferId);
-  const canAccept = Boolean(
-    selectedOffer && hasShip && !hasActiveCargo && selectedOffer.origin === currentPort,
-  );
+  const eligibleVessels = selectedOffer ? vessels.filter((vessel) => vessel.portId === selectedOffer.origin && !vessel.activeCargo && vessel.voyageHoursRemaining === null) : [];
+  const selectedVessel = eligibleVessels.find((vessel) => vessel.id === selectedVesselId) ?? eligibleVessels[0];
+  const selectedVesselType = selectedVessel ? VESSEL_TYPES.find((type) => type.id === selectedVessel.typeId) : undefined;
+  const cargoLoad = selectedOffer && selectedVesselType ? calculateCargoLoad(selectedOffer, selectedVesselType.capacityTons) : null;
+  const canAccept = Boolean(selectedOffer && selectedVessel);
 
   const chooseFilter = (filter: PortFilter) => {
     setPortFilter(filter);
@@ -112,11 +118,12 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elaps
   };
 
   let acceptHint = 'Select a cargo row to review it.';
-  if (!hasShip) acceptHint = 'Buy a ship before accepting a cargo contract.';
-  else if (hasActiveCargo) acceptHint = 'Complete your current delivery before accepting another.';
-  else if (selectedOffer && selectedOffer.origin !== currentPort) {
-    acceptHint = `Your vessel must be at ${PORTS.find((port) => port.id === selectedOffer.origin)?.city} to load this cargo.`;
-  } else if (selectedOffer) acceptHint = `Ready to load at ${PORTS.find((port) => port.id === currentPort)?.city}.`;
+  if (!vessels.length) acceptHint = 'Buy a vessel to start transporting cargo.';
+  else if (selectedOffer && !eligibleVessels.length) acceptHint = `An idle vessel must be in ${PORTS.find((port) => port.id === selectedOffer.origin)?.city} to load this cargo.`;
+  else if (selectedOffer && selectedVessel && cargoLoad) {
+    const partialPenalty = cargoLoad.loaded.amountTons < selectedOffer.amountTons ? ' · 5% partial-load penalty' : '';
+    acceptHint = `Load ${formatNumber(cargoLoad.loaded.amountTons)} t with ${selectedVesselType?.name} · ${money(cargoLoad.loaded.payout)} (${money(cargoLoad.loaded.payout / cargoLoad.loaded.amountTons)}/t)${partialPenalty}.`;
+  }
 
   return (
     <View style={styles.container}>
@@ -148,8 +155,8 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elaps
         <Surface style={styles.portPicker} elevation={1}>
           <ScrollView style={styles.portResults} keyboardShouldPersistTaps="handled">
             <Pressable style={styles.portOption} accessibilityRole="button" onPress={() => chooseFilter('current')}>
-              <Text style={styles.portName}>Current ship port</Text>
-              <Text style={styles.portMeta}>{PORTS.find((port) => port.id === currentPort)?.city} · follows the vessel</Text>
+              <Text style={styles.portName}>Ports with idle vessels</Text>
+              <Text style={styles.portMeta}>Offers where a vessel can load now</Text>
             </Pressable>
             <Pressable style={styles.portOption} accessibilityRole="button" onPress={() => chooseFilter('all')}>
               <Text style={styles.portName}>All ports</Text>
@@ -204,7 +211,7 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elaps
                 accessibilityRole="button"
                 accessibilityLabel={`${origin.city} to ${destination.city}, ${cargo.name}, ${formatNumber(offer.amountTons)} tons, ${formatNumber(offer.distanceKm, { maximumFractionDigits: 1, smartDecimals: true })} kilometres, payout ${money(offer.payout)}, ${money(offer.payout / offer.amountTons)} per ton, due in ${formatDuration(offer.deadlineAtHours - elapsedGameHours)}, offer expires in ${formatDuration(offer.deadlineAtHours - offer.decayPeriodHours / 2 - elapsedGameHours)}`}
                 accessibilityState={{ selected }}
-                onPress={() => setSelectedOfferId(offer.id)}
+                onPress={() => { setSelectedOfferId(offer.id); setSelectedVesselId(null); }}
                 style={[styles.row, selected && styles.selectedRow]}
               >
                 <View style={styles.portCell}>
@@ -237,6 +244,23 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elaps
       </Surface>
       </ScrollView>
 
+      {selectedOffer && eligibleVessels.length > 0 && (
+        <View style={styles.vesselPicker}>
+          <Text style={styles.vesselPickerTitle}>LOAD WITH</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.vesselOptions}>
+            {eligibleVessels.map((vessel) => {
+              const type = VESSEL_TYPES.find((item) => item.id === vessel.typeId)!;
+              const selected = vessel.id === selectedVessel?.id;
+              return (
+                <Pressable key={vessel.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedVesselId(vessel.id)} style={[styles.vesselOption, selected && styles.selectedVesselOption]}>
+                  <Text style={[styles.vesselOptionName, selected && styles.selectedVesselOptionName]}>{type.name} · {vessel.id.split('-')[1]}</Text>
+                  <Text style={styles.vesselOptionMeta}>{formatNumber(type.capacityTons)} t capacity · {type.speedKmh} km/h</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      )}
       <Text style={styles.acceptHint}>{acceptHint}</Text>
       <Button
         mode="contained"
@@ -244,9 +268,9 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elaps
         textColor="#ffffff"
         disabled={!canAccept}
         contentStyle={styles.acceptContent}
-        onPress={() => selectedOffer && onAccept(selectedOffer.id)}
+        onPress={() => selectedOffer && selectedVessel && onAccept(selectedOffer.id, selectedVessel.id)}
       >
-        Accept selected cargo
+        Load onto selected vessel
       </Button>
     </View>
   );
@@ -287,6 +311,14 @@ const styles = StyleSheet.create({
   overdue: { color: '#a34735' },
   divider: { backgroundColor: '#e8efed' },
   empty: { color: '#63777c', fontSize: 12, paddingVertical: 20, textAlign: 'center' },
+  vesselPicker: { marginTop: 10 },
+  vesselPickerTitle: { color: '#63777c', fontSize: 8, fontWeight: '800', letterSpacing: 1 },
+  vesselOptions: { gap: 8, paddingVertical: 7 },
+  vesselOption: { borderWidth: 1, borderColor: '#d6e3e0', borderRadius: 9, paddingHorizontal: 10, paddingVertical: 8, backgroundColor: '#ffffff' },
+  selectedVesselOption: { borderColor: '#0b7776', backgroundColor: '#dcefed' },
+  vesselOptionName: { color: '#142b35', fontSize: 10, fontWeight: '800' },
+  selectedVesselOptionName: { color: '#0b7776' },
+  vesselOptionMeta: { color: '#63777c', fontSize: 9, marginTop: 3 },
   acceptHint: { color: '#63777c', fontSize: 10, marginTop: 9, marginBottom: 5 },
   acceptContent: { minHeight: 44 },
 });

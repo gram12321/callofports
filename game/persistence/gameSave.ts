@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { CARGO_TYPES, PORTS } from '../core/gameConstants';
+import { CARGO_TYPES, PORTS, VESSEL_TYPES } from '../core/gameConstants';
 import type { GameState } from '../core/gameTypes';
 
 const WEB_SAVE_KEY = 'callofports.save';
@@ -13,7 +13,19 @@ function isCargoOffer(value: unknown): boolean {
     && PORTS.some((port) => port.id === offer.origin)
     && PORTS.some((port) => port.id === offer.destination)
     && CARGO_TYPES.some((cargo) => cargo.id === offer.cargoType)
-    && [offer.distanceKm, offer.amountTons, offer.createdAtHours, offer.deadlineAtHours, offer.decayPeriodHours, offer.basePayout, offer.payout].every(Number.isFinite);
+    && [offer.distanceKm, offer.amountTons, offer.createdAtHours, offer.deadlineAtHours, offer.decayPeriodHours, offer.basePayout, offer.payout].every(Number.isFinite)
+    && typeof offer.amountTons === 'number' && offer.amountTons > 0;
+}
+
+function isVessel(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false;
+  const vessel = value as Partial<GameState['vessels'][number]>;
+  return typeof vessel.id === 'string'
+    && VESSEL_TYPES.some((type) => type.id === vessel.typeId)
+    && PORTS.some((port) => port.id === vessel.portId)
+    && (vessel.activeCargo === null || isCargoOffer(vessel.activeCargo))
+    && (vessel.voyageHoursRemaining === null || (typeof vessel.voyageHoursRemaining === 'number' && Number.isFinite(vessel.voyageHoursRemaining)))
+    && (vessel.voyageHoursRemaining === null || vessel.activeCargo !== null);
 }
 
 function isGoodsRatioRecord(value: unknown): boolean {
@@ -50,16 +62,18 @@ function isGameState(value: unknown): value is GameState {
   if (!value || typeof value !== 'object') return false;
   const state = value as Partial<GameState>;
   return typeof state.routes === 'object' && state.routes !== null
+    && typeof state.companyName === 'string' && state.companyName.length <= 40
+    && typeof state.hasCompletedWelcome === 'boolean'
     && typeof state.cash === 'number' && Number.isFinite(state.cash)
-    && typeof state.hasShip === 'boolean'
-    && PORTS.some((port) => port.id === state.shipPort)
+    && (state.homePort === null || PORTS.some((port) => port.id === state.homePort))
+    && Array.isArray(state.vessels) && state.vessels.every(isVessel)
+    && (state.vessels.length === 0 || state.homePort !== null)
+    && state.vessels.length === new Set(state.vessels.map((vessel) => vessel.id)).size
     && typeof state.elapsedGameHours === 'number' && Number.isFinite(state.elapsedGameHours)
     && typeof state.nextOfferRefreshAtHours === 'number' && Number.isFinite(state.nextOfferRefreshAtHours)
     && Array.isArray(state.offers) && state.offers.every(isCargoOffer)
-    && (state.activeCargo === null || isCargoOffer(state.activeCargo))
     && isPortEconomyRecord(state.portEconomy)
     && isCountryEconomyRecord(state.countryEconomy)
-    && (state.voyageHoursRemaining === null || (typeof state.voyageHoursRemaining === 'number' && Number.isFinite(state.voyageHoursRemaining)))
     && typeof state.randomSeed === 'number' && Number.isFinite(state.randomSeed)
     && typeof state.notice === 'string';
 }

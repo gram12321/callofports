@@ -4,11 +4,11 @@ Verified checkout inventory and implementation status. The [documentation workfl
 
 ## Current status
 
-- The checkout contains an Expo Router application with an initial in-memory ship purchase and cargo delivery loop, project documentation, agent guidance, and skills.
+- The checkout contains an Expo Router application with a local-first fleet, cargo delivery and browser gameplay-map loop, project documentation, agent guidance, and skills.
 - `package.json` and `package-lock.json` define the runtime dependencies. The installed versions include Expo 54.0.38, Expo Router 6.0.24, React Native 0.81.5, React Native Paper 5.15.5, Zustand 5.1.0, and Expo SQLite 16.0.10.
 - The selected stack is now present in the app scaffold: Expo, React Native, TypeScript, Expo Router, React Native Paper, Zustand, and Expo SQLite.
-- `app/_layout.tsx` provides an Expo Router stack with React Native Paper's provider. `app/index.tsx` renders the first ship purchase and cargo delivery loop.
-- The browser gameplay screen embeds a PixiJS map driven by the active voyage. The separate route explorer remains at `/world-map`; Android map integration is not implemented.
+- `app/_layout.tsx` provides Expo Router tabs with React Native Paper's provider and gates first launch through `app/welcome.tsx`. `app/profile.tsx` manages the company name, home port, and local game reset; the player menu is in `ui/TopBar.tsx`. `app/vessels.tsx` supports purchasing three vessel types and per-vessel cargo/voyage management; `app/index.tsx` renders the cargo board and fleet map.
+- The browser gameplay screen embeds a PixiJS map showing the owned fleet and its active voyages. The separate route explorer remains at `/world-map`; Android map integration is not implemented.
 - Expo Go on Android must be compatible with SDK 54. Expo's Android download selector is at [expo.dev/go](https://expo.dev/go); see [Expo Go version mismatch guidance](https://docs.expo.dev/troubleshooting/expo-go-version-mismatch/).
 - Expo web is configured as an optional development preview, not a web release target. No Android device is currently attached for native verification.
 - The Android package identity remains the provisional `com.callofports.app`. `app.json` links the app to EAS project `@gram123/callofports` (`1b4c9985-b7a3-496a-a491-2cf7af2e8e4c`). `eas.json` defines an internal preview APK using EAS-managed remote credentials; Expo CLI reported that an Android keystore was created for this project. No credential material was copied into the repository.
