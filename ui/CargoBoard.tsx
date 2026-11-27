@@ -1,0 +1,250 @@
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Button, Divider, Searchbar, Surface, Text } from 'react-native-paper';
+import { CARGO_TYPES, PORTS } from '../game/core/gameConstants';
+import type { CargoOffer, PortId } from '../game/core/gameTypes';
+
+type PortFilter = 'current' | 'all' | PortId;
+type SortField = 'origin' | 'destination' | 'cargoType' | 'distanceKm' | 'payout';
+type SortDirection = 'asc' | 'desc';
+
+type CargoBoardProps = {
+  currentPort: PortId;
+  offers: CargoOffer[];
+  hasShip: boolean;
+  hasActiveCargo: boolean;
+  onAccept: (offerId: string) => void;
+};
+
+const money = (amount: number) => `€${amount.toLocaleString()}`;
+const MAX_PORT_SUGGESTIONS = 8;
+const columns: { field: SortField; label: string; width: `${number}%` }[] = [
+  { field: 'origin', label: 'FROM', width: '19%' },
+  { field: 'destination', label: 'TO', width: '19%' },
+  { field: 'cargoType', label: 'CARGO TYPE', width: '24%' },
+  { field: 'distanceKm', label: 'DISTANCE', width: '17%' },
+  { field: 'payout', label: 'PAYOUT', width: '21%' },
+];
+
+function getSortValue(offer: CargoOffer, field: SortField): string | number {
+  switch (field) {
+    case 'origin':
+      return PORTS.find((port) => port.id === offer.origin)!.city;
+    case 'destination':
+      return PORTS.find((port) => port.id === offer.destination)!.city;
+    case 'cargoType':
+      return CARGO_TYPES.find((cargo) => cargo.id === offer.cargoType)!.name;
+    case 'distanceKm':
+      return offer.distanceKm;
+    case 'payout':
+      return offer.payout;
+  }
+}
+
+export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, onAccept }: CargoBoardProps) {
+  const [portFilter, setPortFilter] = useState<PortFilter>('current');
+  const [portQuery, setPortQuery] = useState('');
+  const [portPickerOpen, setPortPickerOpen] = useState(false);
+  const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
+  const [sortField, setSortField] = useState<SortField>('payout');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
+
+  const selectedPort = portFilter === 'current' ? currentPort : portFilter === 'all' ? null : portFilter;
+  const filterLabel = selectedPort === null
+    ? 'All ports'
+    : `From ${PORTS.find((port) => port.id === selectedPort)?.city ?? ''}`;
+  const matchingPorts = useMemo(() => {
+    const normalizedQuery = portQuery.trim().toLocaleLowerCase();
+    return PORTS.filter((port) =>
+      `${port.city} ${port.terminal} ${port.country}`.toLocaleLowerCase().includes(normalizedQuery),
+    );
+  }, [portQuery]);
+  const visibleOffers = useMemo(() => {
+    const filtered = selectedPort === null
+      ? offers
+      : offers.filter((offer) => offer.origin === selectedPort);
+    const direction = sortDirection === 'asc' ? 1 : -1;
+
+    return [...filtered].sort((left, right) => {
+      const leftValue = getSortValue(left, sortField);
+      const rightValue = getSortValue(right, sortField);
+      const comparison = typeof leftValue === 'number' && typeof rightValue === 'number'
+        ? leftValue - rightValue
+        : String(leftValue).localeCompare(String(rightValue));
+      return comparison * direction;
+    });
+  }, [offers, selectedPort, sortDirection, sortField]);
+  const selectedOffer = visibleOffers.find((offer) => offer.id === selectedOfferId);
+  const canAccept = Boolean(
+    selectedOffer && hasShip && !hasActiveCargo && selectedOffer.origin === currentPort,
+  );
+
+  const chooseFilter = (filter: PortFilter) => {
+    setPortFilter(filter);
+    setSelectedOfferId(null);
+    setPortPickerOpen(false);
+    setPortQuery('');
+  };
+
+  const toggleSort = (field: SortField) => {
+    if (field === sortField) {
+      setSortDirection((direction) => direction === 'asc' ? 'desc' : 'asc');
+      return;
+    }
+    setSortField(field);
+    setSortDirection('asc');
+  };
+
+  let acceptHint = 'Select a cargo row to review it.';
+  if (!hasShip) acceptHint = 'Buy a ship before accepting a cargo contract.';
+  else if (hasActiveCargo) acceptHint = 'Complete your current delivery before accepting another.';
+  else if (selectedOffer && selectedOffer.origin !== currentPort) {
+    acceptHint = `Your vessel must be at ${PORTS.find((port) => port.id === selectedOffer.origin)?.city} to load this cargo.`;
+  } else if (selectedOffer) acceptHint = `Ready to load at ${PORTS.find((port) => port.id === currentPort)?.city}.`;
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.heading}>
+        <View>
+          <Text style={styles.title}>Cargo board</Text>
+          <Text style={styles.subtitle}>Contracts across all harbors</Text>
+        </View>
+        <Text style={styles.count}>{visibleOffers.length} OFFERS</Text>
+      </View>
+
+      <Searchbar
+        accessibilityLabel="Filter cargo by origin port"
+        placeholder={filterLabel}
+        value={portPickerOpen ? portQuery : ''}
+        onFocus={() => {
+          setPortQuery('');
+          setPortPickerOpen(true);
+        }}
+        onChangeText={(value) => {
+          setPortQuery(value);
+          setPortPickerOpen(true);
+        }}
+        style={styles.searchbar}
+        inputStyle={styles.searchInput}
+      />
+      {!portPickerOpen && <Text style={styles.filterSummary}>Showing: {filterLabel}</Text>}
+      {portPickerOpen && (
+        <Surface style={styles.portPicker} elevation={1}>
+          <ScrollView style={styles.portResults} keyboardShouldPersistTaps="handled">
+            <Pressable style={styles.portOption} accessibilityRole="button" onPress={() => chooseFilter('current')}>
+              <Text style={styles.portName}>Current ship port</Text>
+              <Text style={styles.portMeta}>{PORTS.find((port) => port.id === currentPort)?.city} · follows the vessel</Text>
+            </Pressable>
+            <Pressable style={styles.portOption} accessibilityRole="button" onPress={() => chooseFilter('all')}>
+              <Text style={styles.portName}>All ports</Text>
+              <Text style={styles.portMeta}>Show every cargo offer</Text>
+            </Pressable>
+            {matchingPorts.slice(0, MAX_PORT_SUGGESTIONS).map((port) => (
+              <Pressable key={port.id} style={styles.portOption} accessibilityRole="button" onPress={() => chooseFilter(port.id)}>
+                <Text style={styles.portName}>{port.city}</Text>
+                <Text style={styles.portMeta}>{port.terminal} · {port.country}</Text>
+              </Pressable>
+            ))}
+            {matchingPorts.length > MAX_PORT_SUGGESTIONS && (
+              <Text style={styles.searchHint}>Showing first {MAX_PORT_SUGGESTIONS} matches. Type more to narrow the list.</Text>
+            )}
+            {matchingPorts.length === 0 && <Text style={styles.searchHint}>No matching ports. Try another search.</Text>}
+          </ScrollView>
+        </Surface>
+      )}
+
+      <Surface style={styles.table} elevation={0}>
+        <View style={styles.tableHeader}>
+          {columns.map((column) => {
+            const active = sortField === column.field;
+            return (
+              <Pressable
+                key={column.field}
+                accessibilityRole="button"
+                accessibilityLabel={`Sort by ${column.label.toLocaleLowerCase()}`}
+                accessibilityState={{ selected: active }}
+                style={[styles.headerCell, { width: column.width }]}
+                onPress={() => toggleSort(column.field)}
+              >
+                <Text style={[styles.columnHeading, active && styles.activeHeading]} numberOfLines={1}>
+                  {column.label}{active ? sortDirection === 'asc' ? ' ↑' : ' ↓' : ''}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {visibleOffers.length === 0 ? (
+          <Text style={styles.empty}>No cargo offers match this port.</Text>
+        ) : visibleOffers.map((offer, index) => {
+          const origin = PORTS.find((port) => port.id === offer.origin)!;
+          const destination = PORTS.find((port) => port.id === offer.destination)!;
+          const cargo = CARGO_TYPES.find((item) => item.id === offer.cargoType)!;
+          const selected = offer.id === selectedOfferId;
+          return (
+            <View key={offer.id}>
+              {index > 0 && <Divider style={styles.divider} />}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${origin.city} to ${destination.city}, ${cargo.name}, ${offer.distanceKm.toFixed(1)} kilometres, ${money(offer.payout)}`}
+                accessibilityState={{ selected }}
+                onPress={() => setSelectedOfferId(offer.id)}
+                style={[styles.row, selected && styles.selectedRow]}
+              >
+                <Text style={[styles.cell, styles.portCell]} numberOfLines={2}>{origin.city}</Text>
+                <Text style={[styles.cell, styles.portCell]} numberOfLines={2}>{destination.city}</Text>
+                <Text style={[styles.cell, styles.cargoCell]} numberOfLines={2}>{cargo.name}</Text>
+                <Text style={[styles.cell, styles.distanceCell]}>{offer.distanceKm.toFixed(1)} km</Text>
+                <Text style={[styles.cell, styles.payoutCell]} numberOfLines={1}>{money(offer.payout)}</Text>
+              </Pressable>
+            </View>
+          );
+        })}
+      </Surface>
+
+      <Text style={styles.acceptHint}>{acceptHint}</Text>
+      <Button
+        mode="contained"
+        buttonColor="#0b7776"
+        textColor="#ffffff"
+        disabled={!canAccept}
+        contentStyle={styles.acceptContent}
+        onPress={() => selectedOffer && onAccept(selectedOffer.id)}
+      >
+        Accept selected cargo
+      </Button>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { marginBottom: 20 },
+  heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  title: { color: '#142b35', fontSize: 19, fontWeight: '800', letterSpacing: -0.3 },
+  subtitle: { color: '#63777c', fontSize: 12, marginTop: 3 },
+  count: { color: '#0b7776', fontSize: 8, fontWeight: '800', letterSpacing: 1 },
+  searchbar: { backgroundColor: '#ffffff', borderRadius: 10, minHeight: 44 },
+  searchInput: { fontSize: 13 },
+  filterSummary: { color: '#63777c', fontSize: 10, marginTop: 5, marginBottom: 8 },
+  portPicker: { backgroundColor: '#ffffff', borderRadius: 10, marginTop: 5, marginBottom: 8, overflow: 'hidden' },
+  portResults: { maxHeight: 250 },
+  portOption: { paddingVertical: 9, paddingHorizontal: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#e8efed' },
+  portName: { color: '#142b35', fontSize: 12, fontWeight: '700' },
+  portMeta: { color: '#63777c', fontSize: 10, marginTop: 2 },
+  searchHint: { color: '#63777c', fontSize: 10, padding: 12 },
+  table: { backgroundColor: '#ffffff', borderRadius: 13, paddingHorizontal: 6, paddingVertical: 4, overflow: 'hidden' },
+  tableHeader: { minHeight: 34, flexDirection: 'row', alignItems: 'center' },
+  headerCell: { minWidth: 0, paddingHorizontal: 1, minHeight: 34, justifyContent: 'center' },
+  columnHeading: { color: '#63777c', fontSize: 7, fontWeight: '800', letterSpacing: 0.4 },
+  activeHeading: { color: '#0b7776' },
+  row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', borderRadius: 6 },
+  selectedRow: { backgroundColor: '#dcefed' },
+  cell: { color: '#142b35', fontSize: 9, paddingHorizontal: 1 },
+  portCell: { width: '19%', fontWeight: '700' },
+  cargoCell: { width: '24%', color: '#35575a' },
+  distanceCell: { width: '17%', color: '#63777c' },
+  payoutCell: { width: '21%', color: '#0b7776', fontWeight: '800', textAlign: 'right' },
+  divider: { backgroundColor: '#e8efed' },
+  empty: { color: '#63777c', fontSize: 12, paddingVertical: 20, textAlign: 'center' },
+  acceptHint: { color: '#63777c', fontSize: 10, marginTop: 9, marginBottom: 5 },
+  acceptContent: { minHeight: 44 },
+});
