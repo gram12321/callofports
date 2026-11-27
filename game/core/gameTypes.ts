@@ -9,6 +9,7 @@ export type CargoOffer = {
   origin: PortId;
   destination: PortId;
   cargoType: CargoTypeId;
+  amountTons: number;
   distanceKm: number;
   createdAtHours: number;
   deadlineAtHours: number;

@@ -1,4 +1,4 @@
-import { CARGO_TYPES, INITIAL_RANDOM_SEED, OFFER_REFRESH_HOURS, PORTS, SHIP_PRICE, STARTING_CASH } from './gameConstants';
+import { CARGO_TYPES, INITIAL_RANDOM_SEED, OFFER_REFRESH_HOURS, PARTIAL_LOAD_PAYOUT_PENALTY, PORTS, SHIP_CARGO_CAPACITY_TONS, SHIP_PRICE, STARTING_CASH } from './gameConstants';
 import { createOffers, initialCountryEconomy, initialOfferCounts, initialPortEconomy, refreshOffers } from './cargoEconomy';
 import { calculateVoyageDurationHours } from './voyageCalculations';
 import { formatDurationHours } from '../../shared/durationFormat';
@@ -56,11 +56,20 @@ export function acceptCargo(state: GameState, offerId: string): GameState {
   );
   if (!offer) return { ...state, notice: 'That cargo is no longer available here.' };
 
+  const loadedTons = Math.min(offer.amountTons, SHIP_CARGO_CAPACITY_TONS);
+  const loadedFraction = loadedTons / offer.amountTons;
+  const payoutMultiplier = loadedTons < offer.amountTons ? 1 - PARTIAL_LOAD_PAYOUT_PENALTY : 1;
+  const loadedOffer = { ...offer, amountTons: loadedTons, basePayout: Math.round(offer.basePayout * loadedFraction * payoutMultiplier), payout: Math.round(offer.payout * loadedFraction * payoutMultiplier) };
+  const remainingTons = offer.amountTons - loadedTons;
+  const remainingOffer = remainingTons > 0
+    ? { ...offer, amountTons: remainingTons, basePayout: Math.round(offer.basePayout * (1 - loadedFraction)), payout: Math.round(offer.payout * (1 - loadedFraction)) }
+    : null;
+
   return {
     ...state,
-    offers: state.offers.filter((candidate) => candidate.id !== offerId),
-    activeCargo: offer,
-    notice: `Cargo loaded. Sail to ${PORTS.find((port) => port.id === offer.destination)?.city}.`,
+    offers: state.offers.flatMap((candidate) => candidate.id !== offerId ? [candidate] : remainingOffer ? [remainingOffer] : []),
+    activeCargo: loadedOffer,
+    notice: `Loaded ${loadedTons.toLocaleString()} t. Sail to ${PORTS.find((port) => port.id === offer.destination)?.city}.`,
   };
 }
 

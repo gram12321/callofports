@@ -13,7 +13,7 @@ function isCargoOffer(value: unknown): boolean {
     && PORTS.some((port) => port.id === offer.origin)
     && PORTS.some((port) => port.id === offer.destination)
     && CARGO_TYPES.some((cargo) => cargo.id === offer.cargoType)
-    && [offer.distanceKm, offer.createdAtHours, offer.deadlineAtHours, offer.decayPeriodHours, offer.basePayout, offer.payout].every(Number.isFinite);
+    && [offer.distanceKm, offer.amountTons, offer.createdAtHours, offer.deadlineAtHours, offer.decayPeriodHours, offer.basePayout, offer.payout].every(Number.isFinite);
 }
 
 function isGoodsRatioRecord(value: unknown): boolean {

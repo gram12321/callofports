@@ -1,5 +1,9 @@
 export const STARTING_CASH = 40_000;
 export const SHIP_PRICE = 25_000;
+export const SHIP_CARGO_CAPACITY_TONS = 2_000;
+export const PARTIAL_LOAD_PAYOUT_PENALTY = 0.05;
+export const OFFER_MIN_CARGO_TONS = 500;
+export const OFFER_MAX_CARGO_TONS = 5_000;
 export const INITIAL_RANDOM_SEED = 20261126;
 export const INITIAL_OFFER_SCALE = 10;
 export const MAX_OFFERS_PER_PORT = 4;

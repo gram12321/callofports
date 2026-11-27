@@ -1,6 +1,6 @@
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, Surface, Text } from 'react-native-paper';
-import { CARGO_TYPES, PORTS, SHIP_PRICE, VESSEL_SPEED_KMH } from '../game/core/gameConstants';
+import { CARGO_TYPES, PORTS, SHIP_CARGO_CAPACITY_TONS, SHIP_PRICE, VESSEL_SPEED_KMH } from '../game/core/gameConstants';
 import { calculateVoyageDurationHours } from '../game/core/voyageCalculations';
 import { useGameStore } from '../game/state/useGameStore';
 import { formatDurationHours } from '../shared/durationFormat';
@@ -35,14 +35,14 @@ export default function VesselsScreen() {
       {!hasShip ? (
         <Card style={styles.card} mode="contained"><Card.Content>
           <Text style={styles.name}>Coastal Trader</Text>
-          <Text style={styles.meta}>Starter cargo vessel · 2,000 t capacity · {VESSEL_SPEED_KMH} km/h</Text>
+          <Text style={styles.meta}>Starter cargo vessel · {formatNumber(SHIP_CARGO_CAPACITY_TONS)} t capacity · {VESSEL_SPEED_KMH} km/h</Text>
           <Button mode="contained" buttonColor={palette.sea} textColor={palette.white} style={styles.button} onPress={purchaseShip}>Buy vessel · {money(SHIP_PRICE)}</Button>
         </Card.Content></Card>
       ) : (
         <Card style={styles.card} mode="contained"><Card.Content>
           <View style={styles.vesselHeading}>
             <View style={styles.shipIcon}><Text style={styles.shipEmoji}>🚢</Text></View>
-            <View style={styles.vesselName}><Text style={styles.name}>Coastal Trader</Text><Text style={styles.meta}>{voyageHoursRemaining === null ? `In ${currentPort.city}` : 'Underway'} · 2,000 t capacity · {VESSEL_SPEED_KMH} km/h</Text></View>
+            <View style={styles.vesselName}><Text style={styles.name}>Coastal Trader</Text><Text style={styles.meta}>{voyageHoursRemaining === null ? `In ${currentPort.city}` : 'Underway'} · {formatNumber(SHIP_CARGO_CAPACITY_TONS)} t capacity · {VESSEL_SPEED_KMH} km/h</Text></View>
             <View style={[styles.status, voyageHoursRemaining !== null && styles.underway]} />
           </View>
           <Surface style={styles.detailPanel} elevation={0}>
@@ -60,13 +60,13 @@ export default function VesselsScreen() {
             )}
             <View style={styles.metrics}>
               <View style={styles.metric}><Text style={styles.label}>SPEED</Text><Text style={styles.metricValue}>{VESSEL_SPEED_KMH} km/h</Text></View>
-              <View style={styles.metric}><Text style={styles.label}>CARGO CAPACITY</Text><Text style={styles.metricValue}>2,000 t</Text></View>
+              <View style={styles.metric}><Text style={styles.label}>CARGO CAPACITY</Text><Text style={styles.metricValue}>{formatNumber(SHIP_CARGO_CAPACITY_TONS)} t</Text></View>
             </View>
           </Surface>
           <View style={styles.cargoPanel}>
             <Text style={styles.label}>CURRENT CARGO</Text>
             <Text style={styles.value}>{cargo?.name ?? 'Empty hold'}</Text>
-            <Text style={styles.meta}>{activeCargo ? 'Cargo aboard · weight is not tracked yet' : 'No cargo loaded'}</Text>
+            <Text style={styles.meta}>{activeCargo ? `${formatNumber(activeCargo.amountTons)} t aboard` : 'No cargo loaded'}</Text>
           </View>
           {activeCargo && voyageHoursRemaining === null && <Button mode="contained" buttonColor={palette.sea} textColor={palette.white} style={styles.button} onPress={depart}>Depart for {destination?.city}</Button>}
         </Card.Content></Card>

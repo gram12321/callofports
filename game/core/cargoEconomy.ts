@@ -8,8 +8,10 @@ import {
   MAX_OFFERS_PER_PORT,
   MIN_CARGO_DISTANCE_KM,
   OFFER_MAX_DEADLINE_PERIODS,
+  OFFER_MAX_CARGO_TONS,
   OFFER_MAX_URGENCY_MULTIPLIER,
   OFFER_MIN_DEADLINE_PERIODS,
+  OFFER_MIN_CARGO_TONS,
   OFFER_MIN_URGENCY_MULTIPLIER,
   OFFER_DISTANCE_LOG_SIGMA,
   OFFER_DISTANCE_MEDIAN_KM,
@@ -107,6 +109,9 @@ function createOffer(state: Pick<GameState, 'routes' | 'portEconomy' | 'countryE
   const urgencyFraction = (OFFER_MAX_DEADLINE_PERIODS - deadlinePeriods) / (OFFER_MAX_DEADLINE_PERIODS - OFFER_MIN_DEADLINE_PERIODS);
   const urgencyMultiplier = OFFER_MIN_URGENCY_MULTIPLIER + (OFFER_MAX_URGENCY_MULTIPLIER - OFFER_MIN_URGENCY_MULTIPLIER) * urgencyFraction;
   const basePayout = Math.round(chosenRoute.item.route.distanceKm * DISTANCE_PAYOUT_RATE * cargo.valueModifier * urgencyMultiplier * variation);
+  const amountRoll = nextRandom(seed);
+  seed = amountRoll.seed;
+  const amountTons = Math.round(OFFER_MIN_CARGO_TONS + amountRoll.value * (OFFER_MAX_CARGO_TONS - OFFER_MIN_CARGO_TONS));
   const createdAtHours = state.elapsedGameHours;
   return {
     seed,
@@ -115,6 +120,7 @@ function createOffer(state: Pick<GameState, 'routes' | 'portEconomy' | 'countryE
       origin: originId,
       destination: chosenRoute.item.destination.id,
       cargoType: cargo.id,
+      amountTons,
       distanceKm: chosenRoute.item.route.distanceKm,
       createdAtHours,
       deadlineAtHours: createdAtHours + decayPeriodHours * deadlinePeriods,

@@ -8,7 +8,7 @@ import { formatDurationHours } from '../shared/durationFormat';
 import { formatEuro, formatNumber } from '../shared/numberFormat';
 
 type PortFilter = 'current' | 'all' | PortId;
-type SortField = 'origin' | 'destination' | 'cargoType' | 'distanceKm' | 'payout' | 'deadline' | 'valuePerKm';
+type SortField = 'origin' | 'destination' | 'cargoType' | 'distanceKm' | 'amountTons' | 'payout' | 'deadline' | 'valuePerTon';
 type SortDirection = 'asc' | 'desc';
 
 type CargoBoardProps = {
@@ -27,9 +27,10 @@ const columns: { field: SortField; label: string; width: number }[] = [
   { field: 'destination', label: 'TO', width: 115 },
   { field: 'cargoType', label: 'CARGO TYPE', width: 130 },
   { field: 'distanceKm', label: 'DISTANCE', width: 95 },
+  { field: 'amountTons', label: 'CARGO (T)', width: 95 },
   { field: 'payout', label: 'PAYOUT', width: 100 },
   { field: 'deadline', label: 'DUE / EXPIRES', width: 135 },
-  { field: 'valuePerKm', label: 'VALUE / KM', width: 130 },
+  { field: 'valuePerTon', label: 'VALUE / T', width: 130 },
 ];
 const TABLE_WIDTH = columns.reduce((total, column) => total + column.width, 0);
 
@@ -47,8 +48,10 @@ function getSortValue(offer: CargoOffer, field: SortField): string | number {
       return offer.distanceKm;
     case 'payout':
       return offer.payout;
-    case 'valuePerKm':
-      return offer.payout / offer.distanceKm;
+    case 'amountTons':
+      return offer.amountTons;
+    case 'valuePerTon':
+      return offer.payout / offer.amountTons;
   }
 }
 
@@ -199,7 +202,7 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elaps
               {index > 0 && <Divider style={styles.divider} />}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${origin.city} to ${destination.city}, ${cargo.name}, ${formatNumber(offer.distanceKm, { maximumFractionDigits: 1, smartDecimals: true })} kilometres, payout ${money(offer.payout)}, ${money(offer.payout / offer.distanceKm)} per kilometre, due in ${formatDuration(offer.deadlineAtHours - elapsedGameHours)}, offer expires in ${formatDuration(offer.deadlineAtHours - offer.decayPeriodHours / 2 - elapsedGameHours)}`}
+                accessibilityLabel={`${origin.city} to ${destination.city}, ${cargo.name}, ${formatNumber(offer.amountTons)} tons, ${formatNumber(offer.distanceKm, { maximumFractionDigits: 1, smartDecimals: true })} kilometres, payout ${money(offer.payout)}, ${money(offer.payout / offer.amountTons)} per ton, due in ${formatDuration(offer.deadlineAtHours - elapsedGameHours)}, offer expires in ${formatDuration(offer.deadlineAtHours - offer.decayPeriodHours / 2 - elapsedGameHours)}`}
                 accessibilityState={{ selected }}
                 onPress={() => setSelectedOfferId(offer.id)}
                 style={[styles.row, selected && styles.selectedRow]}
@@ -214,6 +217,7 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elaps
                 </View>
                 <Text style={[styles.cell, styles.cargoCell]} numberOfLines={2}>{cargo.name}</Text>
                 <Text style={[styles.cell, styles.distanceCell]}>{formatNumber(offer.distanceKm, { maximumFractionDigits: 1, smartDecimals: true })} km</Text>
+                <Text style={[styles.cell, styles.distanceCell]}>{formatNumber(offer.amountTons)} t</Text>
                 <View style={styles.payoutCell}>
                   <Text style={styles.payoutValue} numberOfLines={1}>{money(offer.payout)}</Text>
                 </View>
@@ -224,7 +228,7 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elaps
                   <Text style={styles.deadlineValue} numberOfLines={1}>EXP {formatDuration(offer.deadlineAtHours - offer.decayPeriodHours / 2 - elapsedGameHours)}</Text>
                 </View>
                 <View style={styles.valueCell}>
-                  <Text style={styles.payoutValue} numberOfLines={1}>{money(offer.payout / offer.distanceKm)}/km</Text>
+                  <Text style={styles.payoutValue} numberOfLines={1}>{money(offer.payout / offer.amountTons)}/t</Text>
                 </View>
               </Pressable>
             </View>
