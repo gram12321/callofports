@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { PORTS, VESSEL_TYPES } from '../game/core/gameConstants';
+import type { CargoOffer } from '../game/core/gameTypes';
 import { useGameStore } from '../game/state/useGameStore';
 import { formatDurationHours } from '../shared/durationFormat';
 import { WorldMapScene, type GameplayVesselMarker } from './WorldMapScene.web';
 
-export function GameplayMap() {
+export function GameplayMap({ offers, selectedOffer }: { offers: CargoOffer[]; selectedOffer: CargoOffer | null }) {
   const host = useRef<HTMLDivElement>(null);
   const scene = useRef<WorldMapScene | null>(null);
   const vessels = useGameStore((state) => state.vessels);
@@ -34,6 +35,9 @@ export function GameplayMap() {
     return () => { view.destroy(); if (scene.current === view) scene.current = null; };
   }, []);
   useEffect(() => { scene.current?.setGameplayFleet(fleet); }, [vessels, routes]);
+  useEffect(() => {
+    scene.current?.setOfferPreview(offers.map((offer) => offer.origin), selectedOffer ? routes[`${selectedOffer.origin}:${selectedOffer.destination}`] ?? null : null, selectedOffer ? [selectedOffer.origin, selectedOffer.destination] : []);
+  }, [offers, selectedOffer, routes]);
 
   return <div style={{ marginBottom: 24 }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -55,6 +59,7 @@ export function GameplayMap() {
           </span>;
         })}
       </div>}
+    <div style={{ color: '#63777c', fontSize: 11, marginTop: 5 }}>Gold labels: ports with cargo offers{selectedOffer ? ` ? Preview: ${PORTS.find((port) => port.id === selectedOffer.origin)?.city} to ${PORTS.find((port) => port.id === selectedOffer.destination)?.city}` : ''}</div>
     <div style={{ color: '#63777c', fontSize: 11, marginTop: 5 }}>Drag to pan · scroll to zoom · advance time to move vessels</div>
   </div>;
 }

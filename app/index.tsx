@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { Button, IconButton, ProgressBar, Surface, Text } from 'react-native-paper';
+import { Button, IconButton, Surface, Text } from 'react-native-paper';
 import { useGameStore } from '../game/state/useGameStore';
 import { CargoBoard } from '../ui';
 import { GameplayMap } from '../map/GameplayMap';
@@ -11,10 +11,10 @@ const DEFAULT_TIME_ADVANCE_HOURS = 6;
 export default function IndexScreen() {
   const routeStatus = useGameStore((state) => state.routeStatus);
   const routeMessage = useGameStore((state) => state.routeMessage);
-  const routeProgress = useGameStore((state) => state.routeProgress);
   const canResetSave = useGameStore((state) => Object.keys(state.routes).length > 0);
   const initializeRoutes = useGameStore((state) => state.initializeRoutes);
   useEffect(() => { void initializeRoutes(); }, [initializeRoutes]);
+  const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   const [advanceHours, setAdvanceHours] = useState(DEFAULT_TIME_ADVANCE_HOURS);
   const vessels = useGameStore((state) => state.vessels);
   const offers = useGameStore((state) => state.offers);
@@ -32,22 +32,9 @@ export default function IndexScreen() {
   };
 
   if (routeStatus !== 'ready') {
-    const progressLabel = routeProgress?.stage === 'save'
-      ? 'Loading saved game…'
-      : routeProgress?.stage === 'ocean'
-        ? 'Finding connected ocean…'
-        : routeProgress?.stage === 'routes'
-          ? `Calculating port routes (${routeProgress.completed}/${routeProgress.total})…`
-          : 'Preparing sea routes…';
     return (
       <View style={styles.content}>
-        <Text>{routeStatus === 'error' ? routeMessage : progressLabel}</Text>
-        {routeStatus === 'loading' && routeProgress && routeProgress.stage !== 'save' && (
-          <View style={styles.routeProgress}>
-            <ProgressBar progress={routeProgress.percentage / 100} color={palette.sea} />
-            <Text style={styles.progressLabel}>About {Math.floor(routeProgress.percentage)}%</Text>
-          </View>
-        )}
+        <Text>{routeStatus === 'error' ? routeMessage : 'Loading game…'}</Text>
         {routeStatus === 'error' && <Button onPress={() => void initializeRoutes()}>Retry</Button>}
         {routeStatus === 'error' && canResetSave && <Button onPress={confirmReset}>Reset saved game</Button>}
       </View>
@@ -64,9 +51,9 @@ export default function IndexScreen() {
           <Button mode="contained" buttonColor={palette.sea} textColor={palette.white} compact onPress={() => advanceTime(advanceHours)}>Advance</Button>
         </View>
       </Surface>
-      <GameplayMap />
+      <GameplayMap offers={offers} selectedOffer={offers.find((offer) => offer.id === selectedOfferId) ?? null} />
       {!!routeMessage && <Text>{routeMessage}</Text>}
-      <CargoBoard offers={offers} vessels={vessels} elapsedGameHours={elapsedGameHours} onAccept={takeCargo} />
+      <CargoBoard selectedOfferId={selectedOfferId} onSelectOffer={setSelectedOfferId} offers={offers} vessels={vessels} elapsedGameHours={elapsedGameHours} onAccept={takeCargo} />
       <View style={styles.notice}><View style={styles.noticeAccent} /><Text style={styles.noticeText}>{notice}</Text></View>
       <Button mode="text" textColor={palette.muted} onPress={confirmReset}>Reset game</Button>
     </ScrollView>
@@ -75,7 +62,7 @@ export default function IndexScreen() {
 
 const styles = StyleSheet.create({
   setupCard: { backgroundColor: palette.white, borderRadius: 14, padding: 14, marginBottom: 16 },
-  screen: { flex: 1, backgroundColor: palette.background }, content: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 34, maxWidth: 620, width: '100%', alignSelf: 'center' }, routeProgress: { marginTop: 14, gap: 6 }, progressLabel: { color: palette.muted, fontSize: 11, textAlign: 'right' },
+  screen: { flex: 1, backgroundColor: palette.background }, content: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 34, maxWidth: 620, width: '100%', alignSelf: 'center' },
   timeControl: { backgroundColor: palette.white, borderRadius: 14, paddingVertical: 5, paddingLeft: 13, paddingRight: 7, marginBottom: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, timeControlCopy: { flexShrink: 1 }, controlCaption: { color: palette.muted, fontSize: 8, fontWeight: '800', letterSpacing: 1.1 }, controlValue: { color: palette.ink, fontSize: 14, fontWeight: '800', marginTop: 2 }, timeControlActions: { flexDirection: 'row', alignItems: 'center', gap: 0 },
   sectionHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 11 }, sectionTitle: { color: palette.ink, fontSize: 19, fontWeight: '800', letterSpacing: -0.3 }, sectionHint: { color: palette.muted, fontSize: 12, marginTop: 3 }, stepLabel: { color: palette.sea, fontSize: 9, fontWeight: '800', letterSpacing: 1.3 },
   shipCard: { backgroundColor: palette.white, borderRadius: 14, marginBottom: 24 }, shipContent: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 }, shipIcon: { height: 43, width: 43, borderRadius: 12, backgroundColor: palette.paleSea, justifyContent: 'center', alignItems: 'center' }, shipEmoji: { fontSize: 22 }, shipInfo: { flex: 1, marginLeft: 12 }, shipName: { color: palette.ink, fontSize: 14, fontWeight: '800' }, shipDetails: { color: palette.muted, fontSize: 11, marginTop: 3 }, statusDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: palette.sea },

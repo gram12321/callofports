@@ -17,7 +17,10 @@ export class WorldMapScene {
   private fleetShips = new Container();
   private markers = new Graphics();
   private routeMarkers = new Graphics();
-  private cityLabels: { point: { x: number; y: number }; label: Text }[] = [];
+  private cityLabels: { id: string; point: { x: number; y: number }; label: Text }[] = [];
+  private offerPortIds = new Set<string>();
+  private previewPortIds = new Set<string>();
+  private previewRoute: WaterRoute | null = null;
   private observer?: ResizeObserver;
   private route: WaterRoute | null = null;
   private gameplayFleet: GameplayVesselMarker[] = [];
@@ -44,7 +47,7 @@ export class WorldMapScene {
     this.app.stage.addChild(this.world);
     for (const city of MAP_CITIES) {
       const label = new Text({ text: city.city, resolution: Math.min(window.devicePixelRatio || 1, 2), style: { fontFamily: 'sans-serif', fontSize: 13, fill: 0xffffff, stroke: { color: 0x143e50, width: 3 } } });
-      this.cityLabels.push({ point: project(city), label });
+      this.cityLabels.push({ id: city.id, point: project(city), label });
       this.app.stage.addChild(label);
     }
     this.observer = new ResizeObserver(() => this.fit()); this.observer.observe(this.host);
@@ -64,6 +67,10 @@ export class WorldMapScene {
     this.routeMarkers.clear();
     this.ship.scale.set(1 / this.zoom);
     this.renderGameplayFleet();
+    if (!this.showFixpoints) {
+      this.overlay.clear();
+      if (this.previewRoute?.points.length) this.drawRoute(this.overlay, this.previewRoute, 0xffcf70, 3 / this.zoom);
+    }
     const fixpoints = this.showFixpoints ? MAP_PLACES : [];
     for (const place of fixpoints) { const p = project(place); this.markers.circle(p.x, p.y, 3 / this.zoom).fill(0xeac878); }
     for (const city of MAP_CITIES) { const p = project(city); this.markers.circle(p.x, p.y, 2.5 / this.zoom).fill(0xffffff); }
@@ -77,7 +84,9 @@ export class WorldMapScene {
       this.routeMarkers.circle(projected.x, projected.y, 6 / this.zoom).fill(0xfff4d5).circle(projected.x, projected.y, 3 / this.zoom).fill(0xe9893c);
       occupied.push({ x: p.x - radius, y: p.y - radius, width: radius * 2, height: radius * 2 });
     }
-    for (const { point, label } of this.cityLabels) {
+    const priority = (id: string) => this.previewPortIds.has(id) ? 2 : this.offerPortIds.has(id) ? 1 : 0;
+    for (const { id, point, label } of [...this.cityLabels].sort((a, b) => priority(b.id) - priority(a.id))) {
+      label.style.fill = this.offerPortIds.has(id) ? 0xffcf70 : 0xffffff;
       const p = toScreen(point), w = label.width, h = label.height;
       label.visible = false;
       if (p.x < 0 || p.y < 0 || p.x > width || p.y > height) continue;
@@ -129,6 +138,12 @@ export class WorldMapScene {
     this.ship.circle(0, 0, 5).fill(0xffffff).circle(0, 0, 2).fill(0x143e50);
     if (progress !== undefined && this.route) this.positionShip(Math.max(0, Math.min(1, progress)));
     else if (point) { const p = project(point); this.ship.position.set(p.x, p.y); }
+  }
+  setOfferPreview(offerPortIds: string[], route: WaterRoute | null, previewPortIds: string[]) {
+    this.offerPortIds = new Set(offerPortIds);
+    this.previewPortIds = new Set(previewPortIds);
+    this.previewRoute = route;
+    if (this.initialized) this.layoutLabels();
   }
   setGameplayFleet(fleet: GameplayVesselMarker[]) {
     this.gameplayFleet = fleet;

@@ -9,7 +9,10 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test:map": "tsx --test map/*.test.ts",
-    "generate:map": "node scripts/generate-land-mask.cjs"
+    "generate:map": "node scripts/generate-land-mask.cjs",
+    "generate:routes": "tsx scripts/generate-port-routes.ts",
+    "check:routes": "tsx scripts/generate-port-routes.ts --check",
+    "eas-build-post-install": "npm run check:routes"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",

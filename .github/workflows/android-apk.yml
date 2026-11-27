@@ -42,6 +42,9 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
+      - name: Check bundled routes are current
+        run: npm run check:routes
+
       - name: Check Expo build setup
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}

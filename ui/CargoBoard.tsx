@@ -16,6 +16,8 @@ type CargoBoardProps = {
   offers: CargoOffer[];
   vessels: Vessel[];
   elapsedGameHours: number;
+  selectedOfferId: string | null;
+  onSelectOffer: (offerId: string | null) => void;
   onAccept: (offerId: string, vesselId: string) => void;
 };
 
@@ -56,11 +58,10 @@ function getSortValue(offer: CargoOffer, field: SortField): string | number {
 
 const formatDuration = (hours: number) => formatDurationHours(Math.max(0, hours));
 
-export function CargoBoard({ offers, vessels, elapsedGameHours, onAccept }: CargoBoardProps) {
+export function CargoBoard({ offers, vessels, elapsedGameHours, selectedOfferId, onSelectOffer, onAccept }: CargoBoardProps) {
   const [portFilter, setPortFilter] = useState<PortFilter>('current');
   const [portQuery, setPortQuery] = useState('');
   const [portPickerOpen, setPortPickerOpen] = useState(false);
-  const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   const [selectedVesselId, setSelectedVesselId] = useState<string | null>(null);
   const [sortField, setSortField] = useState<SortField>('payout');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
@@ -103,7 +104,7 @@ export function CargoBoard({ offers, vessels, elapsedGameHours, onAccept }: Carg
 
   const chooseFilter = (filter: PortFilter) => {
     setPortFilter(filter);
-    setSelectedOfferId(null);
+    onSelectOffer(null);
     setPortPickerOpen(false);
     setPortQuery('');
   };
@@ -211,7 +212,7 @@ export function CargoBoard({ offers, vessels, elapsedGameHours, onAccept }: Carg
                 accessibilityRole="button"
                 accessibilityLabel={`${origin.city} to ${destination.city}, ${cargo.name}, ${formatNumber(offer.amountTons)} tons, ${formatNumber(offer.distanceKm, { maximumFractionDigits: 1, smartDecimals: true })} kilometres, payout ${money(offer.payout)}, ${money(offer.payout / offer.amountTons)} per ton, due in ${formatDuration(offer.deadlineAtHours - elapsedGameHours)}, offer expires in ${formatDuration(offer.deadlineAtHours - offer.decayPeriodHours / 2 - elapsedGameHours)}`}
                 accessibilityState={{ selected }}
-                onPress={() => { setSelectedOfferId(offer.id); setSelectedVesselId(null); }}
+                onPress={() => { onSelectOffer(offer.id); setSelectedVesselId(null); }}
                 style={[styles.row, selected && styles.selectedRow]}
               >
                 <View style={styles.portCell}>
