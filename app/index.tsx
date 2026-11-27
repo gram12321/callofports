@@ -3,7 +3,7 @@ import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, IconButton, Surface, Text } from 'react-native-paper';
 import { PORTS } from '../game/core/gameConstants';
 import { useGameStore } from '../game/state/useGameStore';
-import { CargoBoard, TopBar } from '../ui';
+import { CargoBoard } from '../ui';
 import { GameplayMap } from '../map/GameplayMap';
 
 const palette = { background: '#eef4f3', ink: '#142b35', muted: '#63777c', sea: '#0b7776', paleSea: '#dcefed', gold: '#f2b653', white: '#ffffff' };
@@ -15,7 +15,6 @@ export default function IndexScreen() {
   const initializeRoutes = useGameStore((state) => state.initializeRoutes);
   useEffect(() => { void initializeRoutes(); }, [initializeRoutes]);
   const [advanceHours, setAdvanceHours] = useState(DEFAULT_TIME_ADVANCE_HOURS);
-  const cash = useGameStore((state) => state.cash);
   const hasShip = useGameStore((state) => state.hasShip);
   const shipPort = useGameStore((state) => state.shipPort);
   const offers = useGameStore((state) => state.offers);
@@ -37,7 +36,6 @@ export default function IndexScreen() {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <TopBar cash={cash} elapsedGameHours={elapsedGameHours} />
       <Surface style={styles.timeControl} elevation={0}>
         <View style={styles.timeControlCopy}><Text style={styles.controlCaption}>ADVANCE TIME BY</Text><Text style={styles.controlValue}>{advanceHours} {advanceHours === 1 ? 'hour' : 'hours'}</Text></View>
         <View style={styles.timeControlActions}>

@@ -1,9 +1,8 @@
 /**
  * Deterministic player-facing number formatting for the game's UI.
  *
- * The locale is fixed to de-DE for comma decimals. Its locale grouping mark is
- * rendered as an ordinary space so output does not depend on the host locale
- * or ICU's choice of space character.
+ * The locale is fixed to de-DE for dot grouping and comma decimals. Output is
+ * normalized so it does not depend on the host locale or ICU's space choice.
  */
 
 export type NumberFormatValue = number | bigint;
@@ -17,6 +16,18 @@ export interface NumberFormatOptions {
   fractionDigits?: number;
   /** Add precision for small non-zero numbers; defaults on unless max/fixed precision is explicit. */
   adaptivePrecision?: boolean;
+  /** Adapt precision for small numbers, near-one values, and large magnitudes. */
+  smartDecimals?: boolean;
+  /** Use 2 decimals below 1, 1 from 1 to 10, and 0 from 10 upward. */
+  smartMaxDecimals?: boolean;
+  /** Add precision for values close to one (0.95–1). Defaults to true. */
+  adaptiveNearOne?: boolean;
+  /** Preserve detail for non-integers very close to an integer, for example 1.0001. */
+  adaptiveNearInteger?: boolean;
+  /** Omit decimals at or above this magnitude. */
+  omitDecimalsAbove?: number;
+  /** Format with a trailing euro sign and up to two decimals by default. */
+  currency?: boolean;
   /** Hard ceiling used when adaptive precision is enabled. Defaults to 12. */
   maxAdaptiveFractionDigits?: number;
   /** Use compact magnitude suffixes when the value is large enough. */
@@ -115,7 +126,7 @@ function getDecimalFormatter(minimum: number, maximum: number): Intl.NumberForma
 
 function renderParts(parts: Intl.NumberFormatPart[]): string {
   return parts.map(part => {
-    if (part.type === 'group') return ' ';
+    if (part.type === 'group') return '.';
     if (part.type === 'decimal') return ',';
     return part.value;
   }).join('');
@@ -163,8 +174,52 @@ function formatFiniteNumber(value: number, digits: FractionDigits): string {
   return renderParts(parts);
 }
 
+function resolveSmartFractionDigits(value: number, digits: FractionDigits, options: NumberFormatOptions): FractionDigits {
+  if (digits.fixed) return digits;
+
+  const absoluteValue = Math.abs(value);
+  let maximum = digits.maximum;
+
+  if (options.smartMaxDecimals) {
+    maximum = Math.min(maximum, absoluteValue >= 10 ? 0 : absoluteValue >= 1 ? 1 : 2);
+  }
+
+  const nearOne = options.adaptiveNearOne !== false && absoluteValue < 1 && absoluteValue >= 0.95;
+
+  if (options.smartDecimals) {
+    if (absoluteValue === 0) {
+      maximum = 0;
+    } else if (absoluteValue >= 1_000) {
+      maximum = 0;
+    } else if (absoluteValue < 1) {
+      if (nearOne) {
+        maximum = Math.max(maximum, absoluteValue >= 0.98 ? 5 : 4);
+      } else {
+        const significantDigits = Math.min(Math.max(Math.ceil(-Math.log10(absoluteValue)) + 1, 2), 6);
+        maximum = Math.max(maximum, significantDigits);
+      }
+    }
+  }
+
+  if (nearOne) maximum = Math.max(maximum, absoluteValue >= 0.98 ? 5 : 4);
+
+  if (options.adaptiveNearInteger && absoluteValue < 100 && !Number.isInteger(value)) {
+    const distanceToInteger = Math.abs(value - Math.round(value));
+    if (distanceToInteger > 0 && distanceToInteger < 0.01) {
+      maximum = Math.max(maximum, distanceToInteger < 0.001 ? 4 : 3);
+    }
+  }
+
+  if (options.omitDecimalsAbove !== undefined && absoluteValue >= options.omitDecimalsAbove) {
+    maximum = 0;
+  }
+
+  maximum = Math.max(digits.minimum, maximum);
+  return { ...digits, maximum, adaptive: false, adaptiveMaximum: maximum };
+}
+
 function groupIntegerDigits(digits: string): string {
-  return digits.replace(/\B(?=(?:\d{3})+(?!\d))/g, ' ');
+  return digits.replace(/\B(?=(?:\d{3})+(?!\d))/g, '.');
 }
 
 function formatBigInt(value: bigint, minimumFractionDigits: number): string {
@@ -281,15 +336,56 @@ function withDefaultPrecision(options: NumberFormatOptions, maximumFractionDigit
  * integers. Non-finite numbers render as NaN, Infinity, or -Infinity.
  */
 export function formatNumber(value: NumberFormatValue, options: NumberFormatOptions = {}): string {
+  if (typeof value === 'number' && !Number.isFinite(value)) {
+    return options.currency ? formatEuro(0) : String(value);
+  }
+
+  if (options.currency) {
+    const { currency: _currency, ...numberOptions } = options;
+    return formatEuro(value, numberOptions);
+  }
+
   const digits = resolveFractionDigits(options);
-  if (typeof value === 'number' && !Number.isFinite(value)) return String(value);
 
   if (typeof value === 'bigint') {
     return options.compact ? formatCompactBigInt(value, digits) : formatBigInt(value, digits.minimum);
   }
 
   if (options.compact) return formatCompactNumberValue(value, digits);
-  return formatFiniteNumber(value, digits);
+
+  const absoluteValue = Math.abs(value);
+  const nearInteger = options.adaptiveNearInteger && absoluteValue < 100 && !Number.isInteger(value)
+    && Math.abs(value - Math.round(value)) < 0.01;
+  const nearOne = options.adaptiveNearOne !== false && absoluteValue < 1 && absoluteValue >= 0.95;
+  const shouldAdapt = options.smartDecimals === true
+    || options.smartMaxDecimals === true
+    || options.omitDecimalsAbove !== undefined
+    || Boolean(nearInteger)
+    || nearOne;
+  const smartDigits = shouldAdapt
+    ? resolveSmartFractionDigits(value, digits, options)
+    : options.smartDecimals !== false && options.fractionDigits === undefined && digits.minimum === 0 && absoluteValue >= 1_000
+      ? { ...digits, maximum: 0, adaptive: false, adaptiveMaximum: 0 }
+      : digits;
+  return formatFiniteNumber(value, smartDigits);
+}
+
+/** Formats a euro amount with dot grouping, optional comma decimals, and a trailing euro sign. */
+export function formatEuro(value: NumberFormatValue, options: Omit<NumberFormatOptions, 'compact' | 'currency'> = {}): string {
+  const precision = options.fractionDigits === undefined
+    ? { ...options, maximumFractionDigits: options.maximumFractionDigits ?? 2 }
+    : options;
+  const formatted = typeof value === 'number' && !Number.isFinite(value)
+    ? '0'
+    : formatNumber(value, {
+      ...precision,
+      smartDecimals: false,
+      smartMaxDecimals: false,
+      adaptiveNearOne: false,
+      adaptiveNearInteger: false,
+      omitDecimalsAbove: undefined,
+    });
+  return `${formatted}\u20AC`;
 }
 
 /** Formats an integer count of euro cents exactly, with exactly two decimals. */
@@ -303,7 +399,7 @@ export function formatEurCents(cents: bigint | number): string {
   const absolute = negative ? -exactCents : exactCents;
   const euros = groupIntegerDigits((absolute / 100n).toString());
   const fractionalCents = (absolute % 100n).toString().padStart(2, '0');
-  return `${negative ? '-' : ''}${euros},${fractionalCents} €`;
+  return `${negative ? '-' : ''}${euros},${fractionalCents}\u20AC`;
 }
 
 /** Formats a ratio as a ratio (for example, 0.125 becomes 0,125). */

@@ -4,10 +4,10 @@ import { CARGO_TYPES, PORTS, SHIP_PRICE, VESSEL_SPEED_KMH } from '../game/core/g
 import { calculateVoyageDurationHours } from '../game/core/voyageCalculations';
 import { useGameStore } from '../game/state/useGameStore';
 import { formatDurationHours } from '../shared/durationFormat';
-import { formatNumber } from '../shared/numberFormat';
+import { formatEuro, formatNumber } from '../shared/numberFormat';
 
 const palette = { background: '#eef4f3', ink: '#142b35', muted: '#63777c', sea: '#0b7776', paleSea: '#dcefed', white: '#ffffff' };
-const money = (amount: number) => `€${formatNumber(amount)}`;
+const money = (amount: number) => formatEuro(amount);
 const formatDay = (hours: number) => `Day ${formatNumber(Math.floor(hours / 24) + 1, { fractionDigits: 0 })}`;
 
 export default function VesselsScreen() {

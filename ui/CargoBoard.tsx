@@ -5,7 +5,7 @@ import { CARGO_TYPES, PORTS } from '../game/core/gameConstants';
 import type { CargoOffer, PortId } from '../game/core/gameTypes';
 import { CountryFlag } from '../shared/CountryFlag';
 import { formatDurationHours } from '../shared/durationFormat';
-import { formatNumber } from '../shared/numberFormat';
+import { formatEuro, formatNumber } from '../shared/numberFormat';
 
 type PortFilter = 'current' | 'all' | PortId;
 type SortField = 'origin' | 'destination' | 'cargoType' | 'distanceKm' | 'payout' | 'deadline' | 'valuePerKm';
@@ -20,7 +20,7 @@ type CargoBoardProps = {
   onAccept: (offerId: string) => void;
 };
 
-const money = (amount: number) => `€${formatNumber(amount)}`;
+const money = (amount: number) => formatEuro(amount);
 const MAX_PORT_SUGGESTIONS = 8;
 const columns: { field: SortField; label: string; width: number }[] = [
   { field: 'origin', label: 'FROM', width: 115 },
@@ -199,7 +199,7 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elaps
               {index > 0 && <Divider style={styles.divider} />}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${origin.city} to ${destination.city}, ${cargo.name}, ${formatNumber(offer.distanceKm, { fractionDigits: 1 })} kilometres, payout ${money(offer.payout)}, ${money(offer.payout / offer.distanceKm)} per kilometre, due in ${formatDuration(offer.deadlineAtHours - elapsedGameHours)}, offer expires in ${formatDuration(offer.deadlineAtHours - offer.decayPeriodHours / 2 - elapsedGameHours)}`}
+                accessibilityLabel={`${origin.city} to ${destination.city}, ${cargo.name}, ${formatNumber(offer.distanceKm, { maximumFractionDigits: 1, smartDecimals: true })} kilometres, payout ${money(offer.payout)}, ${money(offer.payout / offer.distanceKm)} per kilometre, due in ${formatDuration(offer.deadlineAtHours - elapsedGameHours)}, offer expires in ${formatDuration(offer.deadlineAtHours - offer.decayPeriodHours / 2 - elapsedGameHours)}`}
                 accessibilityState={{ selected }}
                 onPress={() => setSelectedOfferId(offer.id)}
                 style={[styles.row, selected && styles.selectedRow]}
@@ -213,7 +213,7 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elaps
                   <Text style={[styles.cell, styles.portNameCell]} numberOfLines={2}>{destination.city}</Text>
                 </View>
                 <Text style={[styles.cell, styles.cargoCell]} numberOfLines={2}>{cargo.name}</Text>
-                <Text style={[styles.cell, styles.distanceCell]}>{formatNumber(offer.distanceKm, { fractionDigits: 1 })} km</Text>
+                <Text style={[styles.cell, styles.distanceCell]}>{formatNumber(offer.distanceKm, { maximumFractionDigits: 1, smartDecimals: true })} km</Text>
                 <View style={styles.payoutCell}>
                   <Text style={styles.payoutValue} numberOfLines={1}>{money(offer.payout)}</Text>
                 </View>

@@ -2,7 +2,7 @@ import { CARGO_TYPES, INITIAL_RANDOM_SEED, OFFER_REFRESH_HOURS, PORTS, SHIP_PRIC
 import { createOffers, initialCountryEconomy, initialOfferCounts, initialPortEconomy, refreshOffers } from './cargoEconomy';
 import { calculateVoyageDurationHours } from './voyageCalculations';
 import { formatDurationHours } from '../../shared/durationFormat';
-import { formatNumber } from '../../shared/numberFormat';
+import { formatEuro } from '../../shared/numberFormat';
 import type { CountryEconomy, GameState, PortEconomy, PortId, RouteCatalog } from './gameTypes';
 
 export function createNewGame(routes: RouteCatalog): GameState {
@@ -91,7 +91,7 @@ function completeDelivery(state: GameState): GameState {
     shipPort: delivered.destination,
     activeCargo: null,
     voyageHoursRemaining: null,
-    notice: `Delivered ${CARGO_TYPES.find((cargo) => cargo.id === delivered.cargoType)?.name} in ${destination?.city}. Earned €${formatNumber(earned)}.`,
+    notice: `Delivered ${CARGO_TYPES.find((cargo) => cargo.id === delivered.cargoType)?.name} in ${destination?.city}. Earned ${formatEuro(earned)}.`,
   };
 }
 

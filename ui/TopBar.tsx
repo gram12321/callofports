@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Surface, Text } from 'react-native-paper';
-import { formatNumber } from '../shared/numberFormat';
+import { formatEuro, formatNumber } from '../shared/numberFormat';
 
 type TopBarProps = {
   cash: number;
@@ -24,7 +24,7 @@ export function TopBar({ cash, elapsedGameHours }: TopBarProps) {
       <View style={styles.stats}>
         <Surface style={styles.badge} elevation={0}>
           <Text style={styles.caption}>CASH</Text>
-          <Text style={styles.cashValue}>€{formatNumber(cash)}</Text>
+          <Text style={styles.cashValue}>{formatEuro(cash)}</Text>
         </Surface>
         <Surface style={styles.badge} elevation={0}>
           <Text style={styles.caption}>SIM TIME</Text>
