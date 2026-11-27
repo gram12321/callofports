@@ -4,6 +4,7 @@ import { Button, Card, Text, TextInput } from 'react-native-paper';
 import { PORTS } from '../game/core/gameConstants';
 import { useGameStore } from '../game/state/useGameStore';
 import { HomePortPicker } from '../ui/HomePortPicker';
+import seaRouteLicense from '../third_party/searoute/license.json';
 
 const palette = { background: '#eef4f3', ink: '#142b35', muted: '#63777c', sea: '#0b7776', white: '#ffffff' };
 
@@ -14,6 +15,7 @@ export default function ProfileScreen() {
   const chooseHomePort = useGameStore((state) => state.chooseHomePort);
   const resetGame = useGameStore((state) => state.resetGame);
   const [draftName, setDraftName] = useState(companyName);
+  const [showRouteLicense, setShowRouteLicense] = useState(false);
   useEffect(() => setDraftName(companyName), [companyName]);
   const selectedPort = PORTS.find((port) => port.id === homePort);
   const confirmReset = () => {
@@ -41,6 +43,12 @@ export default function ProfileScreen() {
     <Card style={styles.card} mode="contained"><Card.Content>
       <Text style={styles.label}>GAME DATA</Text><Text style={styles.meta}>Reset cash, ships, contracts, and game time on this device.</Text>
       <Button mode="outlined" textColor="#a34735" style={styles.button} onPress={confirmReset}>Reset game</Button>
+    </Card.Content></Card>
+    <Card style={styles.card} mode="contained"><Card.Content>
+      <Text style={styles.label}>OPEN SOURCE NOTICES</Text>
+      <Text style={styles.meta}>Maritime route data is derived from Eurostat SeaRoute / MARNET, licensed under the European Union Public Licence 1.2. The network was converted and combined with local port connections on 27 November 2026. Source: https://github.com/eurostat/searoute</Text>
+      <Button onPress={() => setShowRouteLicense((visible) => !visible)}>{showRouteLicense ? 'Hide licence' : 'View EUPL 1.2 licence'}</Button>
+      {showRouteLicense && <Text selectable>{seaRouteLicense.license}</Text>}
     </Card.Content></Card>
   </ScrollView>;
 }

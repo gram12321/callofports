@@ -1,17 +1,26 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bundledPortRoutes } from '../game/navigation/bundledPortRoutes';
-import { isCompletePortRouteCatalog, preparePortRoutes } from '../game/navigation/portRoutes';
+import { distanceKm } from '../game/navigation/navigation';
+import { isCompletePortRouteCatalog } from '../game/navigation/portRoutes';
 
-test('route preparation reports monotonic progress and produces a reusable catalog', async () => {
-  const updates: number[] = [];
-  const { routes, unavailable } = await preparePortRoutes((progress) => updates.push(progress.percentage));
+test('bundled network routes cover the current ports in both directions', () => {
+  assert.equal(isCompletePortRouteCatalog(bundledPortRoutes), true);
+  for (const [key, route] of Object.entries(bundledPortRoutes)) {
+    const measured = route.points.slice(1).reduce((sum, point, index) => sum + distanceKm(route.points[index], point), 0);
+    assert.ok(Math.abs(measured - route.distanceKm) < 0.001, `${key}: geometry and distance differ`);
+    const [from, to] = key.split(':');
+    const reverse = bundledPortRoutes[`${to}:${from}`];
+    assert.deepEqual(route.points, [...reverse.points].reverse());
+  }
+});
 
-  assert.deepEqual(unavailable, []);
-  assert.deepEqual(bundledPortRoutes, routes);
-  assert.equal(isCompletePortRouteCatalog(routes), true);
-  assert.equal(isCompletePortRouteCatalog({}), false);
-  assert.ok(updates.some((percentage) => percentage > 0 && percentage < 20));
-  assert.equal(updates.at(-1), 100);
-  assert.ok(updates.every((percentage, index) => index === 0 || percentage >= updates[index - 1]));
+test('network includes important canals and Black Sea connections', () => {
+  assert.ok(bundledPortRoutes['rotterdam:singapore'].passages.includes('Suez Canal'));
+  assert.ok(bundledPortRoutes['new-york:los-angeles'].passages.includes('Panama Canal'));
+  assert.ok(bundledPortRoutes['istanbul:batumi'].distanceKm > 500);
+  assert.ok(bundledPortRoutes['istanbul:batumi'].passages.includes('Bosporus'));
+  assert.ok(bundledPortRoutes['rotterdam:novorossiysk'].passages.includes('Dardanelles'));
+  assert.ok(bundledPortRoutes['istanbul:novorossiysk'].distanceKm > 500);
+  assert.ok(bundledPortRoutes['novorossiysk:batumi'].distanceKm < 1000);
 });
