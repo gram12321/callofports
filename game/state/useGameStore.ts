@@ -1,5 +1,5 @@
 ﻿import { create } from 'zustand';
-import { acceptCargo, advanceTime, buyVessel, createNewGame, setCountryEconomy, setHomePort, setPortEconomy, startVoyage } from '../core/gameRules';
+import { acceptCargo, addCash, advanceTime, buyVessel, createNewGame, setCountryEconomy, setHomePort, setPortEconomy, startVoyage } from '../core/gameRules';
 import type { CountryEconomy, GameState, PortEconomy, PortId, VesselTypeId } from '../core/gameTypes';
 import { isCompletePortRouteCatalog, preparePortRoutes, type RoutePreparationProgress } from '../navigation/portRoutes';
 import { clearGameSave, loadGameSave, saveGame } from '../persistence/gameSave';
@@ -16,6 +16,7 @@ type GameStore = GameState & {
   takeCargo: (offerId: string, vesselId: string) => void;
   depart: (vesselId: string) => void;
   advanceTime: (hours: number) => void;
+  addCash: (amount: number) => void;
   resetGame: () => Promise<void>;
   setPortEconomy: (portId: PortId, economy: PortEconomy) => void;
   setCountryEconomy: (country: string, economy: CountryEconomy) => void;
@@ -72,6 +73,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   takeCargo: (offerId, vesselId) => set((state) => acceptCargo(state, offerId, vesselId)),
   depart: (vesselId) => set((state) => startVoyage(state, vesselId)),
   advanceTime: (hours) => set((state) => advanceTime(state, hours)),
+  addCash: (amount) => set((state) => addCash(state, amount)),
   resetGame: async () => {
     const { routes, routeStatus, companyName, homePort, hasCompletedWelcome } = get();
     if (routeStatus === 'loading' || !Object.keys(routes).length) return;

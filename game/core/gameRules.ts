@@ -31,6 +31,11 @@ export function setHomePort(state: GameState, portId: PortId): GameState {
   return { ...state, homePort: portId, notice: `Home port set to ${PORTS.find((port) => port.id === portId)?.city}. Future vessels will be stationed there.` };
 }
 
+export function addCash(state: GameState, amount: number): GameState {
+  if (!Number.isSafeInteger(amount) || amount <= 0 || !Number.isSafeInteger(state.cash + amount)) return state;
+  return { ...state, cash: state.cash + amount, notice: `${formatEuro(amount)} added to your balance.` };
+}
+
 export function buyVessel(state: GameState, typeId: VesselTypeId): GameState {
   const vesselType = VESSEL_TYPES.find((item) => item.id === typeId);
   if (!vesselType) return state;
