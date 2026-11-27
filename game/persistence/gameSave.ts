@@ -2,6 +2,8 @@ import { Platform } from 'react-native';
 import { CARGO_TYPES, PORTS, VESSEL_TYPES } from '../core/gameConstants';
 import type { GameState } from '../core/gameTypes';
 
+type GameSave = Omit<GameState, 'routes'>;
+
 const WEB_SAVE_KEY = 'callofports.save';
 const DATABASE_NAME = 'callofports.db';
 const TABLE_NAME = 'game_save';
@@ -58,10 +60,10 @@ function isCountryEconomyRecord(value: unknown): boolean {
   });
 }
 
-function isGameState(value: unknown): value is GameState {
+function isGameState(value: unknown): value is GameSave {
   if (!value || typeof value !== 'object') return false;
   const state = value as Partial<GameState>;
-  return typeof state.routes === 'object' && state.routes !== null
+  return !('routes' in state)
     && typeof state.companyName === 'string' && state.companyName.length <= 40
     && typeof state.hasCompletedWelcome === 'boolean'
     && typeof state.cash === 'number' && Number.isFinite(state.cash)
@@ -78,7 +80,7 @@ function isGameState(value: unknown): value is GameState {
     && typeof state.notice === 'string';
 }
 
-function readSave(raw: string): GameState {
+function readSave(raw: string): GameSave {
   let state: unknown;
   try {
     state = JSON.parse(raw);
@@ -108,7 +110,7 @@ async function getDatabase() {
   return database;
 }
 
-export async function loadGameSave(): Promise<GameState | null> {
+export async function loadGameSave(): Promise<GameSave | null> {
   if (Platform.OS === 'web') {
     const raw = globalThis.localStorage?.getItem(WEB_SAVE_KEY);
     if (raw == null) return null;
@@ -121,7 +123,7 @@ export async function loadGameSave(): Promise<GameState | null> {
   return readSave(row.payload);
 }
 
-export async function saveGame(state: GameState): Promise<void> {
+export async function saveGame(state: GameSave): Promise<void> {
   const payload = JSON.stringify(state);
   return enqueuePersistence(async () => {
     if (Platform.OS === 'web') {

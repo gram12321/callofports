@@ -1,13 +1,12 @@
 ﻿import { create } from 'zustand';
 import { acceptCargo, advanceTime, buyVessel, createNewGame, setCountryEconomy, setHomePort, setPortEconomy, startVoyage } from '../core/gameRules';
 import type { CountryEconomy, GameState, PortEconomy, PortId, VesselTypeId } from '../core/gameTypes';
-import { isCompletePortRouteCatalog, preparePortRoutes, type RoutePreparationProgress } from '../navigation/portRoutes';
+import { bundledPortRoutes } from '../navigation/bundledPortRoutes';
 import { clearGameSave, loadGameSave, saveGame } from '../persistence/gameSave';
 
 type GameStore = GameState & {
   routeStatus: 'idle' | 'loading' | 'ready' | 'error';
   routeMessage: string;
-  routeProgress: (Omit<RoutePreparationProgress, 'stage'> & { stage: 'save' | RoutePreparationProgress['stage'] }) | null;
   initializeRoutes: () => Promise<void>;
   purchaseVessel: (typeId: VesselTypeId) => void;
   chooseHomePort: (portId: PortId) => void;
@@ -25,44 +24,21 @@ export const useGameStore = create<GameStore>((set, get) => ({
   ...createNewGame({}),
   routeStatus: 'idle',
   routeMessage: '',
-  routeProgress: null,
   initializeRoutes: async () => {
     if (get().routeStatus === 'loading' || get().routeStatus === 'ready') return;
-    set({ routeStatus: 'loading', routeMessage: '', routeProgress: { stage: 'save', percentage: 0, completed: 0, total: 1 } });
-    let savedGame: GameState | null = null;
-    let saveError: unknown;
+    set({ routeStatus: 'loading', routeMessage: '', routes: bundledPortRoutes });
     try {
-      try {
-        savedGame = await loadGameSave();
-      } catch (error) {
-        saveError = error;
+      const savedGame = await loadGameSave();
+      if (savedGame) {
+        const cargos = [...savedGame.offers, ...savedGame.vessels.flatMap((vessel) => vessel.activeCargo ? [vessel.activeCargo] : [])];
+        if (cargos.some((cargo) => {
+          const route = bundledPortRoutes[`${cargo.origin}:${cargo.destination}`];
+          return !route || Math.abs(route.distanceKm - cargo.distanceKm) > 0.001;
+        })) throw new Error('Saved game routes are incompatible with the current game. Reset the save to start fresh.');
       }
-
-      if (savedGame && isCompletePortRouteCatalog(savedGame.routes)) {
-        set({ ...savedGame, routeStatus: 'ready', routeMessage: '', routeProgress: null });
-        return;
-      }
-
-      set({ routeProgress: { stage: 'ocean', percentage: 0, completed: 0, total: 1 } });
-      let lastProgressUpdateAt = 0, lastCompleted = -1, lastStage = '';
-      const { routes, unavailable } = await preparePortRoutes((progress) => {
-        const now = Date.now();
-        if (progress.stage !== lastStage || progress.completed !== lastCompleted || now - lastProgressUpdateAt >= 100) {
-          lastProgressUpdateAt = now;
-          lastCompleted = progress.completed;
-          lastStage = progress.stage;
-          set({ routeProgress: progress });
-        }
-      });
-      if (!Object.keys(routes).length) throw new Error('No port routes could be prepared.');
-      set({ routes });
-      if (saveError) {
-        set({ routeStatus: 'error', routeMessage: saveError instanceof Error ? saveError.message : 'Could not load the saved game.', routeProgress: null });
-        return;
-      }
-      set({ ...(savedGame ? { ...savedGame, routes } : createNewGame(routes)), routeStatus: 'ready', routeMessage: unavailable.length ? `Routes unavailable: ${unavailable.join(', ')}.` : '', routeProgress: null });
+      set({ ...(savedGame ? { ...savedGame, routes: bundledPortRoutes } : createNewGame(bundledPortRoutes)), routeStatus: 'ready', routeMessage: '' });
     } catch (error) {
-      set({ routeStatus: 'error', routeMessage: error instanceof Error ? error.message : 'Could not prepare port routes.', routeProgress: null });
+      set({ routeStatus: 'error', routeMessage: error instanceof Error ? error.message : 'Could not load the saved game.' });
     }
   },
   purchaseVessel: (typeId) => set((state) => buyVessel(state, typeId)),
@@ -76,7 +52,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
     const { routes, routeStatus, companyName, homePort, hasCompletedWelcome } = get();
     if (routeStatus === 'loading' || !Object.keys(routes).length) return;
     await clearGameSave();
-    set({ ...createNewGame(routes), companyName, homePort, hasCompletedWelcome, routeStatus: 'ready', routeMessage: '', routeProgress: null });
+    set({ ...createNewGame(routes), companyName, homePort, hasCompletedWelcome, routeStatus: 'ready', routeMessage: '' });
   },
   setPortEconomy: (portId, economy) => set((state) => setPortEconomy(state, portId, economy)),
   setCountryEconomy: (country, economy) => set((state) => setCountryEconomy(state, country, economy)),
@@ -84,8 +60,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
 useGameStore.subscribe((state) => {
   if (state.routeStatus === 'ready') {
-    const { routes, companyName, hasCompletedWelcome, cash, homePort, vessels, elapsedGameHours, nextOfferRefreshAtHours, offers, portEconomy, countryEconomy, randomSeed, notice } = state;
-    void saveGame({ routes, companyName, hasCompletedWelcome, cash, homePort, vessels, elapsedGameHours, nextOfferRefreshAtHours, offers, portEconomy, countryEconomy, randomSeed, notice }).catch((error: unknown) => {
+    const { companyName, hasCompletedWelcome, cash, homePort, vessels, elapsedGameHours, nextOfferRefreshAtHours, offers, portEconomy, countryEconomy, randomSeed, notice } = state;
+    void saveGame({ companyName, hasCompletedWelcome, cash, homePort, vessels, elapsedGameHours, nextOfferRefreshAtHours, offers, portEconomy, countryEconomy, randomSeed, notice }).catch((error: unknown) => {
       console.error('Could not save the game locally.', error);
     });
   }

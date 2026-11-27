@@ -28,6 +28,7 @@ export default function RootLayout() {
         <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: '#0b7776' }}>
           <Tabs.Screen name="index" options={{ title: 'Home', tabBarLabel: 'Home' }} />
           <Tabs.Screen name="vessels" options={{ title: 'Vessels', tabBarLabel: 'Vessels' }} />
+          <Tabs.Screen name="cargo-board" options={{ title: 'Cargo Board', tabBarLabel: 'Cargo Board' }} />
           <Tabs.Screen name="world-map" options={{ href: null }} />
           <Tabs.Screen name="welcome" options={{ href: null }} />
           <Tabs.Screen name="profile" options={{ href: null }} />

@@ -12,4 +12,6 @@ export const PASSAGES: Passage[] = [
   { name: 'Øresund', points: [{ lat: 56.25, lon: 12.4 }, { lat: 56.05, lon: 12.6 }, { lat: 55.7, lon: 12.7 }, { lat: 55.4, lon: 12.75 }, { lat: 55.2, lon: 13 }] },
   { name: 'Bab el-Mandeb', points: [{ lat: 12.9, lon: 43.1 }, { lat: 12.65, lon: 43.3 }, { lat: 12.4, lon: 43.5 }] },
   { name: 'Strait of Hormuz', points: [{ lat: 26.8, lon: 56 }, { lat: 26.5, lon: 56.3 }, { lat: 26.3, lon: 56.6 }, { lat: 25.9, lon: 56.8 }] },
+  { name: 'Dardanelles', points: [{ lat: 39.65, lon: 26.05 }, { lat: 39.85, lon: 26.15 }, { lat: 40.0, lon: 26.25 }, { lat: 40.15, lon: 26.4 }, { lat: 40.3, lon: 26.55 }, { lat: 40.45, lon: 26.7 }, { lat: 40.6, lon: 27.0 }] },
+  { name: 'Bosporus', points: [{ lat: 40.65, lon: 28.6 }, { lat: 40.8, lon: 28.85 }, { lat: 40.9, lon: 29.0 }, { lat: 41.05, lon: 29.05 }, { lat: 41.2, lon: 29.1 }, { lat: 41.35, lon: 29.2 }, { lat: 41.5, lon: 29.5 }] },
 ];

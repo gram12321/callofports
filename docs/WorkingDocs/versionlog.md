@@ -26,6 +26,22 @@ Put newest entries immediately below these instructions, in reverse chronologica
 - Relevant limitations or follow-up notes.
 ```
 
+## Version 0.0010 - Gameplay and cargo board refresh
+**Date:** 2026-11-27 | **Commit(s):** merge `3c60fe7db613597789fc21cb221e37473643b060` (`0.0010 Main UI update`) | **Stats:** +311 / -149
+
+### Summary
+- Added dedicated home and cargo-board routes, with shared cargo-board filters and selection state.
+- Expanded map previews for cargo origins, destinations, and route selection; added bundled port-route generation and related route configuration.
+- Updated route initialization and save handling alongside the new gameplay flow.
+
+### Changes
+- `app/`, `ui/`, and `map/` - split home and cargo-board screens and connect offer selection and route previews.
+- `game/navigation/`, `scripts/generate-port-routes.ts`, and `game/core/gameConstants.ts` - add bundled route data and deterministic route configuration.
+- `game/state/useGameStore.ts`, `game/persistence/gameSave.ts`, and `docs/WorkingDocs/gameflow.md` - adjust route state, save handling, and documented gameplay behavior.
+- `.github/workflows/android-apk.yml` and `package.json` - update route-data generation workflow and command configuration.
+
+### Notes
+- Based on the reviewed branch diff and commit `0.0010 Main UI update`.
 ## Version 0.0006 - Offer generation
 **Date:** 2026-11-27 | **Commit(s):** 4279068f2924d1a5f25caf46344eb851077885c3 | **Stats:** +421 / -107
 
