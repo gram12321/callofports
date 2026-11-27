@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Divider, Searchbar, Surface, Text } from 'react-native-paper';
 import { CARGO_TYPES, PORTS, VESSEL_TYPES } from '../game/core/gameConstants';
@@ -16,6 +16,8 @@ type CargoBoardProps = {
   offers: CargoOffer[];
   vessels: Vessel[];
   elapsedGameHours: number;
+  portFilter: PortFilter;
+  onChangePortFilter: (filter: PortFilter) => void;
   selectedOfferId: string | null;
   onSelectOffer: (offerId: string | null) => void;
   onAccept: (offerId: string, vesselId: string) => void;
@@ -58,15 +60,13 @@ function getSortValue(offer: CargoOffer, field: SortField): string | number {
 
 const formatDuration = (hours: number) => formatDurationHours(Math.max(0, hours));
 
-export function CargoBoard({ offers, vessels, elapsedGameHours, selectedOfferId, onSelectOffer, onAccept }: CargoBoardProps) {
-  const [portFilter, setPortFilter] = useState<PortFilter>('current');
+export function CargoBoard({ offers, vessels, elapsedGameHours, portFilter, onChangePortFilter, selectedOfferId, onSelectOffer, onAccept }: CargoBoardProps) {
   const [portQuery, setPortQuery] = useState('');
   const [portPickerOpen, setPortPickerOpen] = useState(false);
   const [selectedVesselId, setSelectedVesselId] = useState<string | null>(null);
   const [sortField, setSortField] = useState<SortField>('payout');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
-  const availablePortIds = new Set(vessels.filter((vessel) => !vessel.activeCargo && vessel.voyageHoursRemaining === null).map((vessel) => vessel.portId));
   const hasVessels = vessels.length > 0;
   const selectedPort = portFilter === 'all' || portFilter === 'current' ? null : portFilter;
   const filterLabel = portFilter === 'current' && hasVessels
@@ -81,12 +81,9 @@ export function CargoBoard({ offers, vessels, elapsedGameHours, selectedOfferId,
     );
   }, [portQuery]);
   const visibleOffers = useMemo(() => {
-    const filtered = portFilter === 'current' && hasVessels
-      ? offers.filter((offer) => availablePortIds.has(offer.origin))
-      : selectedPort === null ? offers : offers.filter((offer) => offer.origin === selectedPort);
     const direction = sortDirection === 'asc' ? 1 : -1;
 
-    return [...filtered].sort((left, right) => {
+    return [...offers].sort((left, right) => {
       const leftValue = getSortValue(left, sortField);
       const rightValue = getSortValue(right, sortField);
       const comparison = typeof leftValue === 'number' && typeof rightValue === 'number'
@@ -94,8 +91,11 @@ export function CargoBoard({ offers, vessels, elapsedGameHours, selectedOfferId,
         : String(leftValue).localeCompare(String(rightValue));
       return comparison * direction;
     });
-  }, [availablePortIds, hasVessels, offers, portFilter, selectedPort, sortDirection, sortField]);
+  }, [offers, sortDirection, sortField]);
   const selectedOffer = visibleOffers.find((offer) => offer.id === selectedOfferId);
+  useEffect(() => {
+    if (selectedOfferId && !selectedOffer) onSelectOffer(null);
+  }, [selectedOfferId, selectedOffer, onSelectOffer]);
   const eligibleVessels = selectedOffer ? vessels.filter((vessel) => vessel.portId === selectedOffer.origin && !vessel.activeCargo && vessel.voyageHoursRemaining === null) : [];
   const selectedVessel = eligibleVessels.find((vessel) => vessel.id === selectedVesselId) ?? eligibleVessels[0];
   const selectedVesselType = selectedVessel ? VESSEL_TYPES.find((type) => type.id === selectedVessel.typeId) : undefined;
@@ -103,7 +103,7 @@ export function CargoBoard({ offers, vessels, elapsedGameHours, selectedOfferId,
   const canAccept = Boolean(selectedOffer && selectedVessel);
 
   const chooseFilter = (filter: PortFilter) => {
-    setPortFilter(filter);
+    onChangePortFilter(filter);
     onSelectOffer(null);
     setPortPickerOpen(false);
     setPortQuery('');

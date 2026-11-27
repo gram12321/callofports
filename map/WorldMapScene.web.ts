@@ -74,11 +74,12 @@ export class WorldMapScene {
     const fixpoints = this.showFixpoints ? MAP_PLACES : [];
     for (const place of fixpoints) { const p = project(place); this.markers.circle(p.x, p.y, 3 / this.zoom).fill(0xeac878); }
     for (const city of MAP_CITIES) { const p = project(city); this.markers.circle(p.x, p.y, 2.5 / this.zoom).fill(0xffffff); }
-    const occupied = [...MAP_CITIES, ...fixpoints].map((place) => {
+    const markerBoxes = [...MAP_CITIES, ...fixpoints].map((place) => {
       const p = toScreen(project(place));
       const radius = 6;
       return { x: p.x - radius, y: p.y - radius, width: radius * 2, height: radius * 2 };
     });
+    const occupied: { x: number; y: number; width: number; height: number }[] = [];
     if (this.route?.points.length) for (const point of [this.route.points[0], this.route.points[this.route.points.length - 1]]) {
       const projected = project(point), p = toScreen(projected), radius = 9;
       this.routeMarkers.circle(projected.x, projected.y, 6 / this.zoom).fill(0xfff4d5).circle(projected.x, projected.y, 3 / this.zoom).fill(0xe9893c);
@@ -86,7 +87,7 @@ export class WorldMapScene {
     }
     const priority = (id: string) => this.previewPortIds.has(id) ? 2 : this.offerPortIds.has(id) ? 1 : 0;
     for (const { id, point, label } of [...this.cityLabels].sort((a, b) => priority(b.id) - priority(a.id))) {
-      label.style.fill = this.offerPortIds.has(id) ? 0xffcf70 : 0xffffff;
+      label.style.fill = this.previewPortIds.has(id) || this.offerPortIds.has(id) ? 0xffcf70 : 0xffffff;
       const p = toScreen(point), w = label.width, h = label.height;
       label.visible = false;
       if (p.x < 0 || p.y < 0 || p.x > width || p.y > height) continue;
@@ -96,11 +97,16 @@ export class WorldMapScene {
         { x: p.x - w / 2, y: p.y - gap - h },
         { x: p.x - w / 2, y: p.y + gap },
         { x: p.x - gap - w, y: p.y - h / 2 },
+        { x: p.x + gap, y: p.y - gap - h },
+        { x: p.x + gap, y: p.y + gap },
+        { x: p.x - gap - w, y: p.y - gap - h },
+        { x: p.x - gap - w, y: p.y + gap },
       ];
       for (const candidate of candidates) {
         const box = { ...candidate, width: w, height: h };
         if (box.x < 0 || box.y < 0 || box.x + w > width || box.y + h > height) continue;
         if (occupied.some((other) => box.x < other.x + other.width && box.x + w > other.x && box.y < other.y + other.height && box.y + h > other.y)) continue;
+        if (!priority(id) && markerBoxes.some((other) => box.x < other.x + other.width && box.x + w > other.x && box.y < other.y + other.height && box.y + h > other.y)) continue;
         label.position.set(box.x, box.y); label.visible = true;
         occupied.push({ x: box.x - 3, y: box.y - 3, width: w + 6, height: h + 6 });
         break;

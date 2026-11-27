@@ -10,6 +10,7 @@ export function GameplayMap({ offers, selectedOffer }: { offers: CargoOffer[]; s
   const scene = useRef<WorldMapScene | null>(null);
   const vessels = useGameStore((state) => state.vessels);
   const routes = useGameStore((state) => state.routes);
+  const idleVessels = vessels.filter((vessel) => !vessel.activeCargo && vessel.voyageHoursRemaining === null);
   const fleet: GameplayVesselMarker[] = vessels.map((vessel, index) => {
     const type = VESSEL_TYPES.find((item) => item.id === vessel.typeId)!;
     const cargo = vessel.activeCargo;
@@ -36,7 +37,7 @@ export function GameplayMap({ offers, selectedOffer }: { offers: CargoOffer[]; s
   }, []);
   useEffect(() => { scene.current?.setGameplayFleet(fleet); }, [vessels, routes]);
   useEffect(() => {
-    scene.current?.setOfferPreview(offers.map((offer) => offer.origin), selectedOffer ? routes[`${selectedOffer.origin}:${selectedOffer.destination}`] ?? null : null, selectedOffer ? [selectedOffer.origin, selectedOffer.destination] : []);
+    scene.current?.setOfferPreview(offers.map((offer) => offer.destination), selectedOffer ? routes[`${selectedOffer.origin}:${selectedOffer.destination}`] ?? null : null, selectedOffer ? [selectedOffer.origin, selectedOffer.destination] : []);
   }, [offers, selectedOffer, routes]);
 
   return <div style={{ marginBottom: 24 }}>
@@ -59,7 +60,7 @@ export function GameplayMap({ offers, selectedOffer }: { offers: CargoOffer[]; s
           </span>;
         })}
       </div>}
-    <div style={{ color: '#63777c', fontSize: 11, marginTop: 5 }}>Gold labels: ports with cargo offers{selectedOffer ? ` ? Preview: ${PORTS.find((port) => port.id === selectedOffer.origin)?.city} to ${PORTS.find((port) => port.id === selectedOffer.destination)?.city}` : ''}</div>
+    <div style={{ color: '#63777c', fontSize: 11, marginTop: 5 }}>Gold labels: destinations on the cargo board{selectedOffer ? ` - Preview: ${PORTS.find((port) => port.id === selectedOffer.origin)?.city} to ${PORTS.find((port) => port.id === selectedOffer.destination)?.city}` : ''}</div>
     <div style={{ color: '#63777c', fontSize: 11, marginTop: 5 }}>Drag to pan · scroll to zoom · advance time to move vessels</div>
   </div>;
 }
