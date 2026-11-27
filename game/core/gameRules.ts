@@ -6,6 +6,7 @@ import {
   ROUTE_DISTANCE_NM,
   SHIP_PRICE,
   STARTING_CASH,
+  VESSEL_SPEED_KNOTS,
 } from './gameConstants';
 import type { CargoOffer, GameState, PortId } from './gameTypes';
 
@@ -52,8 +53,10 @@ export function createNewGame(): GameState {
     cash: STARTING_CASH,
     hasShip: false,
     shipPort: 'rotterdam',
+    elapsedGameHours: 0,
     offers: generated.offers,
     activeCargo: null,
+    voyageHoursRemaining: null,
     randomSeed: generated.seed,
     notice: 'Buy your first ship to start moving cargo.',
   };
@@ -87,12 +90,25 @@ export function acceptCargo(state: GameState, offerId: string): GameState {
   };
 }
 
-export function sailAndDeliver(state: GameState): GameState {
+export function startVoyage(state: GameState): GameState {
   if (!state.hasShip || !state.activeCargo) {
-    return { ...state, notice: 'Accept a cargo contract before setting sail.' };
+    return { ...state, notice: 'Accept a cargo contract before departure.' };
+  }
+  if (state.voyageHoursRemaining !== null) {
+    return { ...state, notice: 'Your vessel is already underway.' };
   }
 
+  const travelHours = state.activeCargo.distanceNm / VESSEL_SPEED_KNOTS;
+  return {
+    ...state,
+    voyageHoursRemaining: travelHours,
+    notice: `Departed. Estimated travel time: ${Math.ceil(travelHours)} hours.`,
+  };
+}
+
+function completeDelivery(state: GameState): GameState {
   const delivered = state.activeCargo;
+  if (!delivered) return state;
   const destination = PORTS.find((port) => port.id === delivered.destination);
   const regenerated = createOffers(state.randomSeed);
   return {
@@ -100,8 +116,37 @@ export function sailAndDeliver(state: GameState): GameState {
     cash: state.cash + delivered.payout,
     shipPort: delivered.destination,
     activeCargo: null,
+    voyageHoursRemaining: null,
     offers: [...state.offers, ...regenerated.offers],
     randomSeed: regenerated.seed,
     notice: `Delivered ${CARGO_TYPES.find((cargo) => cargo.id === delivered.cargoType)?.name} in ${destination?.city}. Earned €${delivered.payout.toLocaleString()}.`,
+  };
+}
+
+export function advanceTime(state: GameState, hours: number): GameState {
+  if (hours <= 0) return state;
+
+  if (state.voyageHoursRemaining === null) {
+    return {
+      ...state,
+      elapsedGameHours: state.elapsedGameHours + hours,
+      notice: `Time advanced by ${hours} hours.`,
+    };
+  }
+
+  const elapsedThisStep = Math.min(hours, state.voyageHoursRemaining);
+  const updatedState = {
+    ...state,
+    elapsedGameHours: state.elapsedGameHours + elapsedThisStep,
+    voyageHoursRemaining: state.voyageHoursRemaining - elapsedThisStep,
+  };
+
+  if (updatedState.voyageHoursRemaining <= 0.000001) {
+    return completeDelivery({ ...updatedState, voyageHoursRemaining: 0 });
+  }
+
+  return {
+    ...updatedState,
+    notice: `Underway. ${Math.ceil(updatedState.voyageHoursRemaining)} hours until arrival.`,
   };
 }

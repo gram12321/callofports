@@ -16,8 +16,10 @@ export type GameState = {
   cash: number;
   hasShip: boolean;
   shipPort: PortId;
+  elapsedGameHours: number;
   offers: CargoOffer[];
   activeCargo: CargoOffer | null;
+  voyageHoursRemaining: number | null;
   randomSeed: number;
   notice: string;
 };

@@ -1,16 +1,18 @@
 import { create } from 'zustand';
-import { acceptCargo, buyShip, createNewGame, sailAndDeliver } from '../core/gameRules';
+import { acceptCargo, advanceTime, buyShip, createNewGame, startVoyage } from '../core/gameRules';
 import type { GameState } from '../core/gameTypes';
 
 type GameStore = GameState & {
   purchaseShip: () => void;
   takeCargo: (offerId: string) => void;
-  sail: () => void;
+  depart: () => void;
+  advanceTime: (hours: number) => void;
 };
 
 export const useGameStore = create<GameStore>((set) => ({
   ...createNewGame(),
   purchaseShip: () => set((state) => buyShip(state)),
   takeCargo: (offerId) => set((state) => acceptCargo(state, offerId)),
-  sail: () => set((state) => sailAndDeliver(state)),
+  depart: () => set((state) => startVoyage(state)),
+  advanceTime: (hours) => set((state) => advanceTime(state, hours)),
 }));
