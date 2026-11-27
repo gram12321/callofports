@@ -3,6 +3,7 @@ import { Link } from 'expo-router';
 import { MAP_PLACES } from '../map/mapConstants';
 import { findWaterRoute, type WaterRoute } from '../game/navigation/navigation';
 import { WorldMapScene } from '../map/WorldMapScene.web';
+import { formatNumber } from '../shared/numberFormat';
 
 export default function WorldMapScreen() {
   const host = useRef<HTMLDivElement>(null), scene = useRef<WorldMapScene | null>(null);
@@ -39,7 +40,7 @@ export default function WorldMapScreen() {
         <button type="button" onClick={() => scene.current?.resetView()} style={{ padding: '12px 18px', border: '1px solid #cbdad6', background: '#fff', color: '#116c6b', borderRadius: 8, cursor: 'pointer', fontWeight: 700 }}>Reset view</button>
       </section>
       <div ref={host} aria-label="World map showing the selected water route" style={{ width: '100%', height: 'min(65vh, 720px)', minHeight: 360, background: '#143e50', overflow: 'hidden', borderRadius: 16, touchAction: 'none', cursor: 'grab' }} />
-      <section aria-live="polite" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, padding: '15px 4px', color: '#49686c', fontSize: 14 }}><span>{status} Drag to pan · scroll to zoom.</span><strong>{route ? `${Math.round(route.distanceKm).toLocaleString()} km${route.passages.length ? ` · ${route.passages.join(', ')}` : ''}` : ''}</strong></section>
+      <section aria-live="polite" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, padding: '15px 4px', color: '#49686c', fontSize: 14 }}><span>{status} Drag to pan · scroll to zoom.</span><strong>{route ? `${formatNumber(Math.round(route.distanceKm), { fractionDigits: 0 })} km${route.passages.length ? ` · ${route.passages.join(', ')}` : ''}` : ''}</strong></section>
       <p style={{ color: '#6a8081', fontSize: 12, lineHeight: 1.5 }}>White markers show the existing cities; gold markers are offshore fixpoints, not terminal positions. Land and water use a simplified Natural Earth grid; canal passages are manually represented. Routes are for gameplay, not navigation. Voyage animation is visual only and does not affect the delivery game.</p>
     </div>
   </main>;

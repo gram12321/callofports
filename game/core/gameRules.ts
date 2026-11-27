@@ -1,6 +1,8 @@
 import { CARGO_TYPES, INITIAL_RANDOM_SEED, OFFER_REFRESH_HOURS, PORTS, SHIP_PRICE, STARTING_CASH } from './gameConstants';
 import { createOffers, initialCountryEconomy, initialOfferCounts, initialPortEconomy, refreshOffers } from './cargoEconomy';
 import { calculateVoyageDurationHours } from './voyageCalculations';
+import { formatDurationHours } from '../../shared/durationFormat';
+import { formatNumber } from '../../shared/numberFormat';
 import type { CountryEconomy, GameState, PortEconomy, PortId, RouteCatalog } from './gameTypes';
 
 export function createNewGame(routes: RouteCatalog): GameState {
@@ -74,7 +76,7 @@ export function startVoyage(state: GameState): GameState {
   return {
     ...state,
     voyageHoursRemaining: travelHours,
-    notice: `Departed. Estimated travel time: ${Math.ceil(travelHours)} hours.`,
+    notice: `Departed. Estimated travel time: ${formatDurationHours(travelHours)}.`,
   };
 }
 
@@ -89,7 +91,7 @@ function completeDelivery(state: GameState): GameState {
     shipPort: delivered.destination,
     activeCargo: null,
     voyageHoursRemaining: null,
-    notice: `Delivered ${CARGO_TYPES.find((cargo) => cargo.id === delivered.cargoType)?.name} in ${destination?.city}. Earned €${earned.toLocaleString()}.`,
+    notice: `Delivered ${CARGO_TYPES.find((cargo) => cargo.id === delivered.cargoType)?.name} in ${destination?.city}. Earned €${formatNumber(earned)}.`,
   };
 }
 
@@ -100,7 +102,7 @@ export function advanceTime(state: GameState, hours: number): GameState {
     return refreshOffers({
       ...state,
       elapsedGameHours: state.elapsedGameHours + hours,
-      notice: `Time advanced by ${hours} hours.`,
+      notice: `Time advanced by ${formatDurationHours(hours)}.`,
     });
   }
 
@@ -118,6 +120,6 @@ export function advanceTime(state: GameState, hours: number): GameState {
 
   return {
     ...updatedState,
-    notice: `Underway. ${Math.ceil(remainingHours)} hours until arrival.`,
+    notice: `Underway. ${formatDurationHours(remainingHours)} until arrival.`,
   };
 }

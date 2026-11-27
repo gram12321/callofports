@@ -1,27 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Card, Divider, IconButton, Surface, Text } from 'react-native-paper';
-import { CARGO_TYPES, PORTS, SHIP_PRICE, VESSEL_SPEED_KMH } from '../game/core/gameConstants';
-import { calculateVoyageDurationHours } from '../game/core/voyageCalculations';
+import { Button, IconButton, Surface, Text } from 'react-native-paper';
+import { PORTS } from '../game/core/gameConstants';
 import { useGameStore } from '../game/state/useGameStore';
 import { CargoBoard, TopBar } from '../ui';
 import { GameplayMap } from '../map/GameplayMap';
 
 const palette = { background: '#eef4f3', ink: '#142b35', muted: '#63777c', sea: '#0b7776', paleSea: '#dcefed', gold: '#f2b653', white: '#ffffff' };
 const DEFAULT_TIME_ADVANCE_HOURS = 6;
-const money = (amount: number) => `€${amount.toLocaleString()}`;
-const formatDuration = (hours: number) => {
-  const totalMinutes = Math.ceil(hours * 60);
-  const wholeHours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  return [wholeHours ? `${wholeHours}h` : '', minutes ? `${minutes}m` : ''].filter(Boolean).join(' ') || '0m';
-};
-const formatDeadlineDuration = (hours: number) => {
-  const total = Math.ceil(Math.max(0, hours));
-  const days = Math.floor(total / 24);
-  const remainingHours = total % 24;
-  return [days ? `${days}d` : '', remainingHours ? `${remainingHours}h` : ''].filter(Boolean).join(' ') || '0h';
-};
 
 export default function IndexScreen() {
   const routeStatus = useGameStore((state) => state.routeStatus);
@@ -35,11 +21,8 @@ export default function IndexScreen() {
   const offers = useGameStore((state) => state.offers);
   const activeCargo = useGameStore((state) => state.activeCargo);
   const elapsedGameHours = useGameStore((state) => state.elapsedGameHours);
-  const voyageHoursRemaining = useGameStore((state) => state.voyageHoursRemaining);
   const notice = useGameStore((state) => state.notice);
-  const purchaseShip = useGameStore((state) => state.purchaseShip);
   const takeCargo = useGameStore((state) => state.takeCargo);
-  const depart = useGameStore((state) => state.depart);
   const advanceTime = useGameStore((state) => state.advanceTime);
   const resetGame = useGameStore((state) => state.resetGame);
   const confirmReset = () => {
@@ -49,11 +32,6 @@ export default function IndexScreen() {
     }
     Alert.alert('Reset game?', 'This will erase your saved game on this device.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Reset game', style: 'destructive', onPress: () => { void resetGame(); } }]);
   };
-  const currentPort = PORTS.find((port) => port.id === shipPort)!;
-  const destination = activeCargo ? PORTS.find((port) => port.id === activeCargo.destination) : undefined;
-  const activeDeadlineHours = activeCargo ? activeCargo.deadlineAtHours - elapsedGameHours : 0;
-  const activeTravelHours = activeCargo ? voyageHoursRemaining ?? calculateVoyageDurationHours(activeCargo.distanceKm) : 0;
-  const projectedLate = Boolean(activeCargo && elapsedGameHours + activeTravelHours > activeCargo.deadlineAtHours);
 
   if (routeStatus !== 'ready') return <View style={styles.content}><Text>{routeStatus === 'error' ? routeMessage : 'Preparing sea routes?'}</Text>{routeStatus === 'error' && <Button onPress={() => void initializeRoutes()}>Retry</Button>}</View>;
 
@@ -70,28 +48,6 @@ export default function IndexScreen() {
       </Surface>
       <GameplayMap />
       {!!routeMessage && <Text>{routeMessage}</Text>}
-      <View style={styles.sectionHeading}><View><Text style={styles.sectionTitle}>Your vessel</Text><Text style={styles.sectionHint}>One ship. Endless routes.</Text></View><Text style={styles.stepLabel}>{hasShip ? 'READY' : 'STEP 01'}</Text></View>
-      <Card style={styles.shipCard} mode="contained"><Card.Content style={styles.shipContent}>
-        <View style={styles.shipIcon}><Text style={styles.shipEmoji}>🚢</Text></View>
-        <View style={styles.shipInfo}><Text style={styles.shipName}>Coastal Trader</Text><Text style={styles.shipDetails}>{hasShip ? `${voyageHoursRemaining === null ? `At ${currentPort.city}` : 'Underway'} · ` : 'Starter cargo vessel · '}2,000 t · {VESSEL_SPEED_KMH} km/h</Text></View>
-        {hasShip ? <View style={styles.statusDot} /> : <Button mode="contained" buttonColor={palette.sea} textColor={palette.white} compact onPress={purchaseShip}>{money(SHIP_PRICE)}</Button>}
-      </Card.Content></Card>
-      {activeCargo && (
-        <Card style={styles.cargoCard} mode="contained"><Card.Content>
-          <View style={styles.cargoTop}><View style={styles.cargoTypePill}><Text style={styles.cargoTypeText}>{CARGO_TYPES.find((cargo) => cargo.id === activeCargo.cargoType)?.name.toUpperCase()}</Text></View><View style={styles.payoutBlock}><Text style={styles.payoutLabel}>PICKUP QUOTE</Text><Text style={styles.payout}>{money(activeCargo.payout)}</Text></View></View>
-          <View style={styles.destinationRow}><View style={styles.destinationPin} /><View style={styles.destinationDetails}><Text style={styles.destinationLabel}>DELIVER TO</Text><Text style={styles.destination}>{destination?.city} · {destination?.terminal}</Text></View><Text style={styles.distance}>{activeCargo.distanceKm.toFixed(1)} km</Text></View>
-          <View style={styles.voyageInfo}><Text style={styles.voyageLabel}>VESSEL SPEED</Text><Text style={styles.voyageValue}>{VESSEL_SPEED_KMH} km/h</Text><Text style={styles.voyageLabel}>{voyageHoursRemaining === null ? 'ESTIMATED TRAVEL' : 'TIME TO ARRIVAL'}</Text><Text style={styles.voyageValue}>{formatDuration(voyageHoursRemaining ?? calculateVoyageDurationHours(activeCargo.distanceKm))}</Text></View>
-          <View style={styles.deadlineInfo}>
-            <Text style={styles.voyageLabel}>DELIVERY DEADLINE</Text>
-            <Text style={[styles.deadlineValue, (activeDeadlineHours <= 0 || projectedLate) && styles.deadlineRisk]}>
-              {activeDeadlineHours <= 0 ? `Overdue by ${formatDeadlineDuration(-activeDeadlineHours)}` : `${formatDeadlineDuration(activeDeadlineHours)} remaining`}
-            </Text>
-            {(activeDeadlineHours <= 0 || projectedLate) && <Text style={styles.deadlineHint}>Late delivery reduces the final payout, down to zero after {formatDeadlineDuration(activeCargo.decayPeriodHours)} past the deadline.</Text>}
-          </View>
-          {voyageHoursRemaining === null && <Button mode="contained" buttonColor={palette.sea} textColor={palette.white} style={styles.actionButton} contentStyle={styles.actionContent} onPress={depart}>Depart for {destination?.city}</Button>}
-          {voyageHoursRemaining !== null && <Text style={styles.sailingHint}>Advance simulation time to move the vessel. Payment arrives at the destination.</Text>}
-        </Card.Content></Card>
-      )}
       <CargoBoard currentPort={shipPort} offers={offers} hasShip={hasShip} hasActiveCargo={activeCargo !== null} elapsedGameHours={elapsedGameHours} onAccept={takeCargo} />
       <View style={styles.notice}><View style={styles.noticeAccent} /><Text style={styles.noticeText}>{notice}</Text></View>
       <Button mode="text" textColor={palette.muted} onPress={confirmReset}>Reset game</Button>

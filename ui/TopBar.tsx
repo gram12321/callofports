@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Surface, Text } from 'react-native-paper';
+import { formatNumber } from '../shared/numberFormat';
 
 type TopBarProps = {
   cash: number;
@@ -10,7 +11,7 @@ function formatGameClock(hours: number): string {
   const day = Math.floor(hours / 24) + 1;
   const hour = Math.floor(hours % 24).toString().padStart(2, '0');
   const minute = Math.floor((hours % 1) * 60).toString().padStart(2, '0');
-  return `DAY ${day} · ${hour}:${minute}`;
+  return `DAY ${formatNumber(day, { fractionDigits: 0 })} · ${hour}:${minute}`;
 }
 
 export function TopBar({ cash, elapsedGameHours }: TopBarProps) {
@@ -23,7 +24,7 @@ export function TopBar({ cash, elapsedGameHours }: TopBarProps) {
       <View style={styles.stats}>
         <Surface style={styles.badge} elevation={0}>
           <Text style={styles.caption}>CASH</Text>
-          <Text style={styles.cashValue}>€{cash.toLocaleString()}</Text>
+          <Text style={styles.cashValue}>€{formatNumber(cash)}</Text>
         </Surface>
         <Surface style={styles.badge} elevation={0}>
           <Text style={styles.caption}>SIM TIME</Text>

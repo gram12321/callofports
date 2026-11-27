@@ -3,9 +3,12 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Divider, Searchbar, Surface, Text } from 'react-native-paper';
 import { CARGO_TYPES, PORTS } from '../game/core/gameConstants';
 import type { CargoOffer, PortId } from '../game/core/gameTypes';
+import { CountryFlag } from '../shared/CountryFlag';
+import { formatDurationHours } from '../shared/durationFormat';
+import { formatNumber } from '../shared/numberFormat';
 
 type PortFilter = 'current' | 'all' | PortId;
-type SortField = 'origin' | 'destination' | 'cargoType' | 'distanceKm' | 'payout';
+type SortField = 'origin' | 'destination' | 'cargoType' | 'distanceKm' | 'payout' | 'deadline' | 'valuePerKm';
 type SortDirection = 'asc' | 'desc';
 
 type CargoBoardProps = {
@@ -17,15 +20,18 @@ type CargoBoardProps = {
   onAccept: (offerId: string) => void;
 };
 
-const money = (amount: number) => `€${amount.toLocaleString()}`;
+const money = (amount: number) => `€${formatNumber(amount)}`;
 const MAX_PORT_SUGGESTIONS = 8;
-const columns: { field: SortField; label: string; width: `${number}%` }[] = [
-  { field: 'origin', label: 'FROM', width: '19%' },
-  { field: 'destination', label: 'TO', width: '19%' },
-  { field: 'cargoType', label: 'CARGO TYPE', width: '24%' },
-  { field: 'distanceKm', label: 'DISTANCE', width: '17%' },
-  { field: 'payout', label: 'PAYOUT', width: '21%' },
+const columns: { field: SortField; label: string; width: number }[] = [
+  { field: 'origin', label: 'FROM', width: 115 },
+  { field: 'destination', label: 'TO', width: 115 },
+  { field: 'cargoType', label: 'CARGO TYPE', width: 130 },
+  { field: 'distanceKm', label: 'DISTANCE', width: 95 },
+  { field: 'payout', label: 'PAYOUT', width: 100 },
+  { field: 'deadline', label: 'DUE / EXPIRES', width: 135 },
+  { field: 'valuePerKm', label: 'VALUE / KM', width: 130 },
 ];
+const TABLE_WIDTH = columns.reduce((total, column) => total + column.width, 0);
 
 function getSortValue(offer: CargoOffer, field: SortField): string | number {
   switch (field) {
@@ -35,19 +41,18 @@ function getSortValue(offer: CargoOffer, field: SortField): string | number {
       return PORTS.find((port) => port.id === offer.destination)!.city;
     case 'cargoType':
       return CARGO_TYPES.find((cargo) => cargo.id === offer.cargoType)!.name;
+    case 'deadline':
+      return offer.deadlineAtHours;
     case 'distanceKm':
       return offer.distanceKm;
     case 'payout':
       return offer.payout;
+    case 'valuePerKm':
+      return offer.payout / offer.distanceKm;
   }
 }
 
-const formatDuration = (hours: number) => {
-  const total = Math.ceil(Math.max(0, hours));
-  const days = Math.floor(total / 24);
-  const remainingHours = total % 24;
-  return [days ? `${days}d` : '', remainingHours ? `${remainingHours}h` : ''].filter(Boolean).join(' ') || '0h';
-};
+const formatDuration = (hours: number) => formatDurationHours(Math.max(0, hours));
 
 export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elapsedGameHours, onAccept }: CargoBoardProps) {
   const [portFilter, setPortFilter] = useState<PortFilter>('current');
@@ -117,7 +122,7 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elaps
           <Text style={styles.title}>Cargo board</Text>
           <Text style={styles.subtitle}>Contracts across all harbors</Text>
         </View>
-        <Text style={styles.count}>{visibleOffers.length} OFFERS</Text>
+        <Text style={styles.count}>{formatNumber(visibleOffers.length)} OFFERS</Text>
       </View>
 
       <Searchbar
@@ -161,6 +166,7 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elaps
         </Surface>
       )}
 
+      <ScrollView horizontal showsHorizontalScrollIndicator>
       <Surface style={styles.table} elevation={0}>
         <View style={styles.tableHeader}>
           {columns.map((column) => {
@@ -193,27 +199,39 @@ export function CargoBoard({ currentPort, offers, hasShip, hasActiveCargo, elaps
               {index > 0 && <Divider style={styles.divider} />}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${origin.city} to ${destination.city}, ${cargo.name}, ${offer.distanceKm.toFixed(1)} kilometres, ${money(offer.payout)}, due in ${formatDuration(offer.deadlineAtHours - elapsedGameHours)}, offer expires in ${formatDuration(offer.deadlineAtHours - offer.decayPeriodHours / 2 - elapsedGameHours)}`}
+                accessibilityLabel={`${origin.city} to ${destination.city}, ${cargo.name}, ${formatNumber(offer.distanceKm, { fractionDigits: 1 })} kilometres, payout ${money(offer.payout)}, ${money(offer.payout / offer.distanceKm)} per kilometre, due in ${formatDuration(offer.deadlineAtHours - elapsedGameHours)}, offer expires in ${formatDuration(offer.deadlineAtHours - offer.decayPeriodHours / 2 - elapsedGameHours)}`}
                 accessibilityState={{ selected }}
                 onPress={() => setSelectedOfferId(offer.id)}
                 style={[styles.row, selected && styles.selectedRow]}
               >
-                <Text style={[styles.cell, styles.portCell]} numberOfLines={2}>{origin.city}</Text>
-                <Text style={[styles.cell, styles.portCell]} numberOfLines={2}>{destination.city}</Text>
+                <View style={styles.portCell}>
+                  <CountryFlag country={origin.country} />
+                  <Text style={[styles.cell, styles.portNameCell]} numberOfLines={2}>{origin.city}</Text>
+                </View>
+                <View style={styles.portCell}>
+                  <CountryFlag country={destination.country} />
+                  <Text style={[styles.cell, styles.portNameCell]} numberOfLines={2}>{destination.city}</Text>
+                </View>
                 <Text style={[styles.cell, styles.cargoCell]} numberOfLines={2}>{cargo.name}</Text>
-                <Text style={[styles.cell, styles.distanceCell]}>{offer.distanceKm.toFixed(1)} km</Text>
+                <Text style={[styles.cell, styles.distanceCell]}>{formatNumber(offer.distanceKm, { fractionDigits: 1 })} km</Text>
                 <View style={styles.payoutCell}>
                   <Text style={styles.payoutValue} numberOfLines={1}>{money(offer.payout)}</Text>
+                </View>
+                <View style={styles.deadlineCell}>
                   <Text style={[styles.deadlineValue, offer.deadlineAtHours <= elapsedGameHours && styles.overdue]} numberOfLines={1}>
                     {offer.deadlineAtHours <= elapsedGameHours ? 'OVERDUE' : `DUE ${formatDuration(offer.deadlineAtHours - elapsedGameHours)}`}
                   </Text>
-                  <Text style={styles.deadlineValue} numberOfLines={1}>EXPIRES {formatDuration(offer.deadlineAtHours - offer.decayPeriodHours / 2 - elapsedGameHours)}</Text>
+                  <Text style={styles.deadlineValue} numberOfLines={1}>EXP {formatDuration(offer.deadlineAtHours - offer.decayPeriodHours / 2 - elapsedGameHours)}</Text>
+                </View>
+                <View style={styles.valueCell}>
+                  <Text style={styles.payoutValue} numberOfLines={1}>{money(offer.payout / offer.distanceKm)}/km</Text>
                 </View>
               </Pressable>
             </View>
           );
         })}
       </Surface>
+      </ScrollView>
 
       <Text style={styles.acceptHint}>{acceptHint}</Text>
       <Button
@@ -245,18 +263,21 @@ const styles = StyleSheet.create({
   portName: { color: '#142b35', fontSize: 12, fontWeight: '700' },
   portMeta: { color: '#63777c', fontSize: 10, marginTop: 2 },
   searchHint: { color: '#63777c', fontSize: 10, padding: 12 },
-  table: { backgroundColor: '#ffffff', borderRadius: 13, paddingHorizontal: 6, paddingVertical: 4, overflow: 'hidden' },
+  table: { width: TABLE_WIDTH + 12, backgroundColor: '#ffffff', borderRadius: 13, paddingHorizontal: 6, paddingVertical: 4, overflow: 'hidden' },
   tableHeader: { minHeight: 34, flexDirection: 'row', alignItems: 'center' },
-  headerCell: { minWidth: 0, paddingHorizontal: 1, minHeight: 34, justifyContent: 'center' },
+  headerCell: { minWidth: 0, flexShrink: 0, paddingHorizontal: 1, minHeight: 34, justifyContent: 'center' },
   columnHeading: { color: '#63777c', fontSize: 7, fontWeight: '800', letterSpacing: 0.4 },
   activeHeading: { color: '#0b7776' },
   row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', borderRadius: 6 },
   selectedRow: { backgroundColor: '#dcefed' },
   cell: { color: '#142b35', fontSize: 9, paddingHorizontal: 1 },
-  portCell: { width: '19%', fontWeight: '700' },
-  cargoCell: { width: '24%', color: '#35575a' },
-  distanceCell: { width: '17%', color: '#63777c' },
-  payoutCell: { width: '21%', alignItems: 'flex-end' },
+  portCell: { width: 115, minWidth: 0, flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: 3 },
+  portNameCell: { flex: 1, minWidth: 0, fontWeight: '700' },
+  cargoCell: { width: 130, flexShrink: 0, color: '#35575a' },
+  distanceCell: { width: 95, flexShrink: 0, color: '#63777c' },
+  payoutCell: { width: 100, flexShrink: 0, alignItems: 'flex-end' },
+  deadlineCell: { width: 135, flexShrink: 0, alignItems: 'center' },
+  valueCell: { width: 130, flexShrink: 0, alignItems: 'flex-end' },
   payoutValue: { color: '#0b7776', fontSize: 9, fontWeight: '800', textAlign: 'right' },
   deadlineValue: { color: '#63777c', fontSize: 7, fontWeight: '700', marginTop: 2 },
   overdue: { color: '#a34735' },
