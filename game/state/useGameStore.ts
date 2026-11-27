@@ -2,6 +2,7 @@
 import { acceptCargo, advanceTime, buyShip, createNewGame, startVoyage } from '../core/gameRules';
 import type { GameState } from '../core/gameTypes';
 import { preparePortRoutes } from '../navigation/portRoutes';
+import { clearGameSave, loadGameSave, saveGame } from '../persistence/gameSave';
 
 type GameStore = GameState & {
   routeStatus: 'idle' | 'loading' | 'ready' | 'error';
@@ -11,6 +12,7 @@ type GameStore = GameState & {
   takeCargo: (offerId: string) => void;
   depart: () => void;
   advanceTime: (hours: number) => void;
+  resetGame: () => Promise<void>;
 };
 
 export const useGameStore = create<GameStore>((set, get) => ({
@@ -23,7 +25,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
     try {
       const { routes, unavailable } = await preparePortRoutes();
       if (!Object.keys(routes).length) throw new Error('No port routes could be prepared.');
-      set({ ...createNewGame(routes), routeStatus: 'ready', routeMessage: unavailable.length ? `Routes unavailable: ${unavailable.join(', ')}.` : '' });
+      const savedGame = await loadGameSave();
+      set({ ...(savedGame ? { ...savedGame, routes } : createNewGame(routes)), routeStatus: 'ready', routeMessage: unavailable.length ? `Routes unavailable: ${unavailable.join(', ')}.` : '' });
     } catch (error) {
       set({ routeStatus: 'error', routeMessage: error instanceof Error ? error.message : 'Could not prepare port routes.' });
     }
@@ -32,4 +35,19 @@ export const useGameStore = create<GameStore>((set, get) => ({
   takeCargo: (offerId) => set((state) => acceptCargo(state, offerId)),
   depart: () => set((state) => startVoyage(state)),
   advanceTime: (hours) => set((state) => advanceTime(state, hours)),
+  resetGame: async () => {
+    const { routes, routeStatus } = get();
+    if (routeStatus !== 'ready') return;
+    await clearGameSave();
+    set(createNewGame(routes));
+  },
 }));
+
+useGameStore.subscribe((state) => {
+  if (state.routeStatus === 'ready') {
+    const { routes, cash, hasShip, shipPort, elapsedGameHours, offers, activeCargo, voyageHoursRemaining, randomSeed, notice } = state;
+    void saveGame({ routes, cash, hasShip, shipPort, elapsedGameHours, offers, activeCargo, voyageHoursRemaining, randomSeed, notice }).catch((error: unknown) => {
+      console.error('Could not save the game locally.', error);
+    });
+  }
+});

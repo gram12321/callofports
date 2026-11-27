@@ -1,50 +1,16 @@
 import {
   CARGO_TYPES,
   INITIAL_RANDOM_SEED,
-  OFFER_COUNT_PER_PORT,
   PORTS,
   SHIP_PRICE,
   STARTING_CASH,
-  VESSEL_SPEED_KMH,
 } from './gameConstants';
-import type { CargoOffer, GameState, RouteCatalog } from './gameTypes';
-
-function nextRandom(seed: number): { value: number; seed: number } {
-  const nextSeed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-  return { value: nextSeed / 0x1_0000_0000, seed: nextSeed };
-}
-
-function createOffers(seed: number, routes: RouteCatalog): { offers: CargoOffer[]; seed: number } {
-  const offers: CargoOffer[] = [];
-  let currentSeed = seed;
-
-  PORTS.forEach((origin, portIndex) => {
-    for (let index = 0; index < OFFER_COUNT_PER_PORT; index += 1) {
-      const destination = PORTS[(portIndex + index + 1) % PORTS.length];
-      const cargo = CARGO_TYPES[(portIndex + index) % CARGO_TYPES.length];
-      const roll = nextRandom(currentSeed);
-      currentSeed = roll.seed;
-      const route = routes[`${origin.id}:${destination.id}`];
-      if (!route) continue;
-      const distance = route.distanceKm;
-      const variation = 0.85 + roll.value * 0.3;
-
-      offers.push({
-        id: `${origin.id}-${index}-${currentSeed}`,
-        origin: origin.id,
-        destination: destination.id,
-        cargoType: cargo.id,
-        distanceKm: distance,
-        payout: Math.round(distance * cargo.baseRate * variation),
-      });
-    }
-  });
-
-  return { offers, seed: currentSeed };
-}
+import { generateCargoOffers } from './cargoEconomy';
+import { calculateVoyageDurationHours } from './voyageCalculations';
+import type { GameState, RouteCatalog } from './gameTypes';
 
 export function createNewGame(routes: RouteCatalog): GameState {
-  const generated = createOffers(INITIAL_RANDOM_SEED, routes);
+  const generated = generateCargoOffers(INITIAL_RANDOM_SEED, routes);
   return {
     routes,
     cash: STARTING_CASH,
@@ -95,7 +61,7 @@ export function startVoyage(state: GameState): GameState {
     return { ...state, notice: 'Your vessel is already underway.' };
   }
 
-  const travelHours = state.activeCargo.distanceKm / VESSEL_SPEED_KMH;
+  const travelHours = calculateVoyageDurationHours(state.activeCargo.distanceKm);
   return {
     ...state,
     voyageHoursRemaining: travelHours,
@@ -107,7 +73,7 @@ function completeDelivery(state: GameState): GameState {
   const delivered = state.activeCargo;
   if (!delivered) return state;
   const destination = PORTS.find((port) => port.id === delivered.destination);
-  const regenerated = createOffers(state.randomSeed, state.routes);
+  const regenerated = generateCargoOffers(state.randomSeed, state.routes);
   return {
     ...state,
     cash: state.cash + delivered.payout,

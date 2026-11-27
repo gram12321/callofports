@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, Divider, IconButton, Surface, Text } from 'react-native-paper';
-import { CARGO_TYPES, PORTS, SHIP_PRICE, TIME_ADVANCE_HOURS, VESSEL_SPEED_KMH } from '../game/core/gameConstants';
+import { CARGO_TYPES, PORTS, SHIP_PRICE, VESSEL_SPEED_KMH } from '../game/core/gameConstants';
+import { calculateVoyageDurationHours } from '../game/core/voyageCalculations';
 import { useGameStore } from '../game/state/useGameStore';
 import { CargoBoard, TopBar } from '../ui';
 import { GameplayMap } from '../map/GameplayMap';
 
 const palette = { background: '#eef4f3', ink: '#142b35', muted: '#63777c', sea: '#0b7776', paleSea: '#dcefed', gold: '#f2b653', white: '#ffffff' };
+const DEFAULT_TIME_ADVANCE_HOURS = 6;
 const money = (amount: number) => `€${amount.toLocaleString()}`;
 const formatDuration = (hours: number) => {
   const totalMinutes = Math.ceil(hours * 60);
@@ -20,7 +22,7 @@ export default function IndexScreen() {
   const routeMessage = useGameStore((state) => state.routeMessage);
   const initializeRoutes = useGameStore((state) => state.initializeRoutes);
   useEffect(() => { void initializeRoutes(); }, [initializeRoutes]);
-  const [advanceHours, setAdvanceHours] = useState(TIME_ADVANCE_HOURS);
+  const [advanceHours, setAdvanceHours] = useState(DEFAULT_TIME_ADVANCE_HOURS);
   const cash = useGameStore((state) => state.cash);
   const hasShip = useGameStore((state) => state.hasShip);
   const shipPort = useGameStore((state) => state.shipPort);
@@ -33,6 +35,14 @@ export default function IndexScreen() {
   const takeCargo = useGameStore((state) => state.takeCargo);
   const depart = useGameStore((state) => state.depart);
   const advanceTime = useGameStore((state) => state.advanceTime);
+  const resetGame = useGameStore((state) => state.resetGame);
+  const confirmReset = () => {
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm('This will erase your saved game on this device. Reset game?')) void resetGame();
+      return;
+    }
+    Alert.alert('Reset game?', 'This will erase your saved game on this device.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Reset game', style: 'destructive', onPress: () => { void resetGame(); } }]);
+  };
   const currentPort = PORTS.find((port) => port.id === shipPort)!;
   const destination = activeCargo ? PORTS.find((port) => port.id === activeCargo.destination) : undefined;
 
@@ -61,13 +71,14 @@ export default function IndexScreen() {
         <Card style={styles.cargoCard} mode="contained"><Card.Content>
           <View style={styles.cargoTop}><View style={styles.cargoTypePill}><Text style={styles.cargoTypeText}>{CARGO_TYPES.find((cargo) => cargo.id === activeCargo.cargoType)?.name.toUpperCase()}</Text></View><Text style={styles.payout}>{money(activeCargo.payout)}</Text></View>
           <View style={styles.destinationRow}><View style={styles.destinationPin} /><View style={styles.destinationDetails}><Text style={styles.destinationLabel}>DELIVER TO</Text><Text style={styles.destination}>{destination?.city} · {destination?.terminal}</Text></View><Text style={styles.distance}>{activeCargo.distanceKm.toFixed(1)} km</Text></View>
-          <View style={styles.voyageInfo}><Text style={styles.voyageLabel}>VESSEL SPEED</Text><Text style={styles.voyageValue}>{VESSEL_SPEED_KMH} km/h</Text><Text style={styles.voyageLabel}>{voyageHoursRemaining === null ? 'ESTIMATED TRAVEL' : 'TIME TO ARRIVAL'}</Text><Text style={styles.voyageValue}>{formatDuration(voyageHoursRemaining ?? activeCargo.distanceKm / VESSEL_SPEED_KMH)}</Text></View>
+          <View style={styles.voyageInfo}><Text style={styles.voyageLabel}>VESSEL SPEED</Text><Text style={styles.voyageValue}>{VESSEL_SPEED_KMH} km/h</Text><Text style={styles.voyageLabel}>{voyageHoursRemaining === null ? 'ESTIMATED TRAVEL' : 'TIME TO ARRIVAL'}</Text><Text style={styles.voyageValue}>{formatDuration(voyageHoursRemaining ?? calculateVoyageDurationHours(activeCargo.distanceKm))}</Text></View>
           {voyageHoursRemaining === null && <Button mode="contained" buttonColor={palette.sea} textColor={palette.white} style={styles.actionButton} contentStyle={styles.actionContent} onPress={depart}>Depart for {destination?.city}</Button>}
           {voyageHoursRemaining !== null && <Text style={styles.sailingHint}>Advance simulation time to move the vessel. Payment arrives at the destination.</Text>}
         </Card.Content></Card>
       )}
       <CargoBoard currentPort={shipPort} offers={offers} hasShip={hasShip} hasActiveCargo={activeCargo !== null} onAccept={takeCargo} />
       <View style={styles.notice}><View style={styles.noticeAccent} /><Text style={styles.noticeText}>{notice}</Text></View>
+      <Button mode="text" textColor={palette.muted} onPress={confirmReset}>Reset game</Button>
     </ScrollView>
   );
 }

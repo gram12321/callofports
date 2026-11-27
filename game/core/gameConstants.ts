@@ -5,7 +5,6 @@ export const OFFER_COUNT_PER_PORT = 2;
 export const VESSEL_SPEED_KMH = 22;
 export const MIN_CARGO_DISTANCE_KM = 5;
 export const MAX_PORT_WATER_DISTANCE_KM = 150;
-export const TIME_ADVANCE_HOURS = 6;
 
 export const PORTS = [
   { id: 'rotterdam', city: 'Rotterdam', terminal: 'Maasvlakte', country: 'Netherlands', lat: 51.9244, lon: 4.4777 },

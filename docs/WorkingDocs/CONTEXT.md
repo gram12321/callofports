@@ -5,7 +5,7 @@ This glossary contains only agreed project terms. Approved direction is in [desi
 | Term | Meaning |
 |---|---|
 | Callofports | Planned mobile-first, local-first, single-player Android ship transport economy simulation. |
-| Local-first | The initial product direction favors on-device play and persistence without requiring an online service. Save details remain to be designed. |
+| Local-first | Play and saves stay on the current device or browser without an online service, account, or login. Reset game deletes the local save. |
 | Deterministic game rules | Given the same explicit inputs and state, rule calculations produce the same result. Some mechanics and time ordering remain to be designed. |
 | Port | A harbor location where the ship can pick up cargo offers or complete a delivery. |
 | Ship | The player's vessel, purchased before it can transport cargo. |
