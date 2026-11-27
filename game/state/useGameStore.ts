@@ -84,8 +84,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
 useGameStore.subscribe((state) => {
   if (state.routeStatus === 'ready') {
-    const { routes, companyName, hasCompletedWelcome, cash, homePort, vessels, elapsedGameHours, nextOfferRefreshAtHours, offers, portEconomy, countryEconomy, randomSeed, notice } = state;
-    void saveGame({ routes, companyName, hasCompletedWelcome, cash, homePort, vessels, elapsedGameHours, nextOfferRefreshAtHours, offers, portEconomy, countryEconomy, randomSeed, notice }).catch((error: unknown) => {
+    const { routes, companyName, hasCompletedWelcome, cash, financeTransactions, homePort, vessels, elapsedGameHours, nextOfferRefreshAtHours, offers, portEconomy, countryEconomy, randomSeed, notice } = state;
+    void saveGame({ routes, companyName, hasCompletedWelcome, cash, financeTransactions, homePort, vessels, elapsedGameHours, nextOfferRefreshAtHours, offers, portEconomy, countryEconomy, randomSeed, notice }).catch((error: unknown) => {
       console.error('Could not save the game locally.', error);
     });
   }

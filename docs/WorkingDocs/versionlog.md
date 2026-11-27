@@ -26,6 +26,21 @@ Put newest entries immediately below these instructions, in reverse chronologica
 - Relevant limitations or follow-up notes.
 ```
 
+## Version unversioned - Finance foundation
+**Date:** 2026-11-27 | **Commit(s):** planned `Finance foundation` | **Stats:** +149 / -6 (excluding this log entry)
+
+### Summary
+- Added finance statements, recorded cash movements, and linear vessel depreciation.
+
+### Changes
+- **NEW FILE:** `app/finance.tsx` (112 lines) - displays income, balance, and cash flow.
+- `app/_layout.tsx` - adds finance navigation.
+- `game/core/gameConstants.ts`, `game/core/gameTypes.ts`, and `game/core/gameRules.ts` - define vessel useful lives, finance history, and valuation.
+- `game/persistence/gameSave.ts` and `game/state/useGameStore.ts` - validate and save the new state.
+
+### Notes
+- Existing saves require a reset. Typechecking was blocked by missing dependencies.
+
 ## Version 0.0006 - Offer generation
 **Date:** 2026-11-27 | **Commit(s):** 4279068f2924d1a5f25caf46344eb851077885c3 | **Stats:** +421 / -107
 

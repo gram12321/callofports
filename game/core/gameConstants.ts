@@ -1,4 +1,9 @@
 export const STARTING_CASH = 40_000;
+export const GAME_HOURS_PER_DAY = 24;
+export const GAME_DAYS_PER_MONTH = 30;
+export const GAME_DAYS_PER_YEAR = 360;
+export const VESSEL_USEFUL_LIFE_YEARS = 20;
+export const VESSEL_USEFUL_LIFE_HOURS = VESSEL_USEFUL_LIFE_YEARS * GAME_DAYS_PER_YEAR * GAME_HOURS_PER_DAY;
 export const PARTIAL_LOAD_PAYOUT_PENALTY = 0.05;
 export const OFFER_MIN_CARGO_TONS = 500;
 export const OFFER_MAX_CARGO_TONS = 5_000;
@@ -16,9 +21,9 @@ export const DISTANCE_PAYOUT_RATE = 30;
 export const OFFER_DISTANCE_MEDIAN_KM = 5_500;
 export const OFFER_DISTANCE_LOG_SIGMA = 0.474;
 export const VESSEL_TYPES = [
-  { id: 'coastal-trader', name: 'Coastal Trader', price: 25_000, speedKmh: 22, capacityTons: 2_000, color: 0xfff4d5 },
-  { id: 'express-freighter', name: 'Express Freighter', price: 60_000, speedKmh: 30, capacityTons: 1_500, color: 0x68d9ef },
-  { id: 'bulk-freighter', name: 'Bulk Freighter', price: 100_000, speedKmh: 18, capacityTons: 5_000, color: 0xf2b653 },
+  { id: 'coastal-trader', name: 'Coastal Trader', price: 25_000, usefulLifeHours: VESSEL_USEFUL_LIFE_HOURS, speedKmh: 22, capacityTons: 2_000, color: 0xfff4d5 },
+  { id: 'express-freighter', name: 'Express Freighter', price: 60_000, usefulLifeHours: VESSEL_USEFUL_LIFE_HOURS, speedKmh: 30, capacityTons: 1_500, color: 0x68d9ef },
+  { id: 'bulk-freighter', name: 'Bulk Freighter', price: 100_000, usefulLifeHours: VESSEL_USEFUL_LIFE_HOURS, speedKmh: 18, capacityTons: 5_000, color: 0xf2b653 },
 ] as const;
 export const MIN_CARGO_DISTANCE_KM = 5;
 export const MAX_PORT_WATER_DISTANCE_KM = 150;
