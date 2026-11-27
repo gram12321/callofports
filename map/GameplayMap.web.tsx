@@ -60,7 +60,5 @@ export function GameplayMap({ offers, selectedOffer }: { offers: CargoOffer[]; s
           </span>;
         })}
       </div>}
-    <div style={{ color: '#63777c', fontSize: 11, marginTop: 5 }}>Gold labels: destinations on the cargo board{selectedOffer ? ` - Preview: ${PORTS.find((port) => port.id === selectedOffer.origin)?.city} to ${PORTS.find((port) => port.id === selectedOffer.destination)?.city}` : ''}</div>
-    <div style={{ color: '#63777c', fontSize: 11, marginTop: 5 }}>Drag to pan · scroll to zoom · advance time to move vessels</div>
   </div>;
 }
