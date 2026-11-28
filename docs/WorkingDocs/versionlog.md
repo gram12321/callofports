@@ -26,8 +26,23 @@ Put newest entries immediately below these instructions, in reverse chronologica
 - Relevant limitations or follow-up notes.
 ```
 
+## Version unversioned - Clean up documentation ownership
+**Date:** 2026-11-28 | **Commit(s):** planned `Clean up documentation ownership` | **Stats:** +57 / -74 (excluding log changes)
+
+### Summary
+- Clarify which documents own project decisions, implemented behavior, repository inventory, and historical evidence.
+- Remove duplicated and stale current-state descriptions so readers can follow the documentation index to one source of truth.
+
+### Changes
+- `readme.md`, `docs/WorkingDocs/documentation-workflow.md`, and `docs/WorkingDocs/PROJECT_INFO.md` - make the workflow the documentation index and keep the project inventory focused on current repository facts.
+- `docs/WorkingDocs/CONTEXT.md` and `skills/mobilegamedev-gram/SKILL.md` - remove stale glossary statements and direct product decisions to their approved owner.
+- `docs/WorkingDocs/versionlog.md` - replace historical branch labels with verified commit hashes.
+
+### Notes
+- Documentation links and anchors plus `git diff --check` were checked; app tests were not run for this documentation-only change.
+
 ## Version unversioned - Merge finance foundation
-**Date:** 2026-11-27 | **Commit(s):** merge source `agents/i-want-to-import-winemaker04-finance-system-we` | **Stats:** +194 / -8 (excluding log changes)
+**Date:** 2026-11-27 | **Commit(s):** `c52d6e3334ffaab1b36c4d13f3c4ea8e0ab82e22` | **Stats:** +194 / -8 (excluding log changes)
 
 ### Summary
 - Integrated finance reporting and vessel depreciation with the continuous cargo market and bundled routes.
@@ -59,7 +74,7 @@ Put newest entries immediately below these instructions, in reverse chronologica
 - Existing saves require a reset. Typechecking was blocked by missing dependencies.
 
 ## Version Unversioned - Merge SeaRoute and cargo market
-**Date:** 2026-11-27 | **Commit(s):** merge source `agents/lets-look-at-the-corrent-offer-generation-code` | **Stats:** +808 / -128
+**Date:** 2026-11-27 | **Commit(s):** `e345ce185c13e109db4a5edaeb25627e1097b2ec` | **Stats:** +808 / -128
 
 ### Summary
 - Merge the SeaRoute network and continuous cargo market into the updated main UI.
@@ -70,7 +85,7 @@ Put newest entries immediately below these instructions, in reverse chronologica
 - `ui/HomeScreen.tsx` - retain reset recovery on a load error.
 
 ## Version 0.0013 - Continuous cargo market and combined UI
-**Date:** 2026-11-27 | **Commit(s):** planned `0.0013 Continuous cargo market` and merge source `agents/lets-look-at-the-corrent-offer-generation-code` | **Stats:** +440 / -142
+**Date:** 2026-11-27 | **Commit(s):** `0c9c182a66ee26cb4473809f1d0f7cfd16d337cf` | **Stats:** +440 / -142 (excluding log changes)
 
 ### Summary
 - Generate cargo offers at seeded per-port event times using port and country import/export values, preserving the smooth distance preference.
@@ -111,7 +126,7 @@ Put newest entries immediately below these instructions, in reverse chronologica
 - `app/profile.tsx` and `docs/WorkingDocs/gameflow.md` - expose the route licence and describe the routing limitations.
 
 ## Version 0.00101 - Vessel management and admin tools
-**Date:** 2026-11-27 | **Commit(s):** merge `e994f2c8524a2427f04f5fc26c5b4902d068c7f9` (`0.00101 VEssel ui update`) | **Stats:** +150 / -39
+**Date:** 2026-11-27 | **Commit(s):** `1289b1afc0e1ebe5139e2f591c1b00f4352cacc9` | **Stats:** +150 / -39 (excluding log changes)
 
 ### Summary
 - Improved vessel purchase and voyage interactions with a selectable purchase flow.

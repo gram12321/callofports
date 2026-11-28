@@ -7,18 +7,9 @@ description: Use as the default Callofports project router for ship-transport ec
 
 This router sets project boundaries and directs work to the smallest useful local skill. Callofports is a ship-transport economy game intended for local-first Android play. Keep product decisions separate from implementation facts; do not turn an idea, plan, or predecessor example into an implemented feature.
 
-## Product and Technology Direction
+## Approved Product Direction
 
-| Area | Direction |
-|---|---|
-| Product | Ship transport and economy game; exact mechanics come from approved design decisions. |
-| Target | Mobile-first native Android. |
-| App stack | Expo, React Native, TypeScript, Expo Router, React Native Paper, Zustand, and Expo SQLite. |
-| State | Runtime state in Zustand; deliberate local saves through Expo SQLite. |
-| Cloud | No backend or cloud service by default. Supabase is deferred and requires explicit approval for a concrete need. |
-| Other releases | iOS and web releases require explicit approval. |
-
-These are target conventions, not proof that the app scaffold, dependencies, routes, scripts, source folders, or tests exist in the current checkout. Inspect the repository before naming implementation paths or commands.
+Read [design.md](../../docs/WorkingDocs/design.md) for the approved product, technology, save, and release decisions. This router provides task routing and engineering conventions; it is not a second source for those decisions or for implementation status.
 
 ## Ownership Rules
 
@@ -26,7 +17,7 @@ These are target conventions, not proof that the app scaffold, dependencies, rou
 - Keep deterministic game rules and derived outcomes in pure TypeScript modules that can be understood and checked outside the UI.
 - Keep Zustand responsible for active runtime state and Expo SQLite responsible for deliberate local persistence. Keep their adapters separate from UI and rules.
 - Put code-owned domain catalogues, balance values, and deterministic configuration in the owning domain's named `*Constants.ts` module. Keep technical details local to the module that owns them.
-- Current product decisions, including the save policy, are recorded in [design.md](../../docs/WorkingDocs/design.md); do not repeat those decisions here.
+- Current product decisions, including the save policy, are recorded in [design.md](../../docs/WorkingDocs/design.md).
 - Do not introduce backend, cloud sync, accounts, iOS, or web release without explicit approval.
 - Do not assume routes, barrels, directories, schemas, test frameworks, or scripts before inspecting the current repository.
 
