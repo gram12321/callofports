@@ -10,14 +10,18 @@ export function GameplayMap({ offers, selectedOffer }: { offers: CargoOffer[]; s
   const scene = useRef<WorldMapScene | null>(null);
   const vessels = useGameStore((state) => state.vessels);
   const routes = useGameStore((state) => state.routes);
-  const idleVessels = vessels.filter((vessel) => !vessel.activeCargo && vessel.voyageHoursRemaining === null);
+  const idleVessels = vessels.filter((vessel) => vessel.activeCargo.length === 0 && vessel.voyageHoursRemaining === null);
   const fleet: GameplayVesselMarker[] = vessels.map((vessel, index) => {
     const type = VESSEL_TYPES.find((item) => item.id === vessel.typeId)!;
-    const cargo = vessel.activeCargo;
-    const route = cargo && vessel.voyageHoursRemaining !== null ? routes[`${cargo.origin}:${cargo.destination}`] ?? null : null;
-    const totalHours = cargo ? cargo.distanceKm / type.speedKmh : null;
-    const progress = vessel.voyageHoursRemaining !== null && totalHours
-      ? Math.max(0, Math.min(1, 1 - vessel.voyageHoursRemaining / totalHours))
+    const voyageRoute = vessel.destination ? routes[`${vessel.portId}:${vessel.destination}`] : undefined;
+    const rescuePort = vessel.maydayDiversion ? PORTS.find((port) => port.id === vessel.maydayDiversion?.portId) : undefined;
+    const route = vessel.destination && vessel.voyageHoursRemaining !== null
+      ? vessel.maydayDiversion && rescuePort
+        ? { points: [vessel.maydayDiversion.startPoint, { lat: rescuePort.lat, lon: rescuePort.lon }], distanceKm: vessel.maydayDiversion.distanceKm, passages: [] }
+        : voyageRoute ?? null
+      : null;
+    const progress = vessel.voyageDistanceRemainingKm !== null && route
+      ? Math.max(0, Math.min(1, 1 - vessel.voyageDistanceRemainingKm / route.distanceKm))
       : undefined;
     const number = vessels.slice(0, index + 1).filter((candidate) => candidate.typeId === vessel.typeId).length;
     return {
@@ -52,7 +56,7 @@ export function GameplayMap({ offers, selectedOffer }: { offers: CargoOffer[]; s
         {vessels.map((vessel, index) => {
           const type = VESSEL_TYPES.find((item) => item.id === vessel.typeId)!;
           const number = vessels.slice(0, index + 1).filter((candidate) => candidate.typeId === vessel.typeId).length;
-          const destination = vessel.activeCargo ? PORTS.find((port) => port.id === vessel.activeCargo?.destination)?.city : undefined;
+          const destination = PORTS.find((port) => port.id === (vessel.maydayDiversion?.portId ?? vessel.destination))?.city;
           const location = vessel.voyageHoursRemaining !== null ? `underway to ${destination}` : `in ${PORTS.find((port) => port.id === vessel.portId)?.city}`;
           const arrival = vessel.voyageHoursRemaining !== null ? ` · ${formatDurationHours(vessel.voyageHoursRemaining)} left` : '';
           return <span key={vessel.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, borderRadius: 12, background: '#fff', color: '#35575a', padding: '5px 8px', fontSize: 10 }}>

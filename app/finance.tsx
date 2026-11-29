@@ -33,8 +33,9 @@ function Row({ label, value, strong = false }: { label: string; value: number; s
 
 function CashFlowRow({ item }: { item: FinanceTransaction }) {
   const isIncome = item.category === 'income';
+  const isExpense = item.category === 'expense';
   return <Surface style={styles.transaction} elevation={0}>
-    <View style={styles.transactionTop}><View style={styles.transactionInfo}><Text style={styles.transactionTitle}>{item.description}</Text><Text style={styles.muted}>{transactionTime(item.elapsedGameHours)} · {isIncome ? 'Income' : 'Capital'}</Text></View><Text style={[styles.amount, { color: isIncome ? palette.green : palette.ink }]}>{item.amount >= 0 ? '+' : '−'}{formatEuro(Math.abs(item.amount))}</Text></View>
+    <View style={styles.transactionTop}><View style={styles.transactionInfo}><Text style={styles.transactionTitle}>{item.description}</Text><Text style={styles.muted}>{transactionTime(item.elapsedGameHours)} · {isIncome ? 'Income' : isExpense ? 'Expense' : 'Capital'}</Text></View><Text style={[styles.amount, { color: isIncome ? palette.green : isExpense ? palette.red : palette.ink }]}>{item.amount >= 0 ? '+' : '−'}{formatEuro(Math.abs(item.amount))}</Text></View>
     <View style={styles.balanceRow}><Text style={styles.muted}>Cash after transaction</Text><Text style={styles.balance}>{formatEuro(item.cashAfter)}</Text></View>
   </Surface>;
 }
@@ -46,7 +47,7 @@ export default function FinanceScreen() {
   const vessels = useGameStore((state) => state.vessels);
   const transactions = useGameStore((state) => state.financeTransactions);
   const elapsedHours = useGameStore((state) => state.elapsedGameHours);
-  const { vesselValues, fleetValue, depreciation, income, periodDepreciation, netIncome } = useMemo(
+  const { vesselValues, fleetValue, depreciation, income, expenses, periodDepreciation, netIncome } = useMemo(
     () => calculateFinanceSummary(vessels, transactions, elapsedHours, period),
     [vessels, transactions, elapsedHours, period],
   );
@@ -62,7 +63,7 @@ export default function FinanceScreen() {
       <Surface style={styles.card} elevation={0}>
         <Text style={styles.sectionTitle}>Income statement</Text>
         <Row label="Cargo delivery income" value={income} />
-        <Row label="Operating expenses" value={0} />
+        <Row label="Operating expenses" value={expenses} />
         <Row label="Vessel depreciation" value={periodDepreciation} />
         <Row label="Net income" value={netIncome} strong />
       </Surface>

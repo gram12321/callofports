@@ -28,8 +28,13 @@ export type Vessel = {
   id: string;
   typeId: VesselTypeId;
   purchasedAtHours: number;
+  fuelLiters: number;
+  speedRatio: number;
+  voyageDistanceRemainingKm: number | null;
+  maydayDiversion: { portId: PortId; startPoint: { lat: number; lon: number }; distanceKm: number } | null;
   portId: PortId;
-  activeCargo: CargoOffer | null;
+  activeCargo: CargoOffer[];
+  destination: PortId | null;
   voyageHoursRemaining: number | null;
 };
 
@@ -38,8 +43,18 @@ export type FinanceTransaction = {
   elapsedGameHours: number;
   description: string;
   amount: number;
-  category: 'income' | 'capital';
+  category: 'income' | 'capital' | 'expense';
   cashAfter: number;
+};
+
+export type MaydayEvent = {
+  id: string;
+  vesselId: string;
+  vesselName: string;
+  portId: PortId;
+  distanceKm: number;
+  cost: number;
+  elapsedGameHours: number;
 };
 
 export type GameState = {
@@ -50,6 +65,7 @@ export type GameState = {
   financeTransactions: FinanceTransaction[];
   homePort: PortId | null;
   vessels: Vessel[];
+  pendingMaydayEvents: MaydayEvent[];
   elapsedGameHours: number;
   nextOfferAtHoursByPort: Record<PortId, number | null>;
   offers: CargoOffer[];

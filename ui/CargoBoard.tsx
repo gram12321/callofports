@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Button, Divider, Searchbar, Surface, Text } from 'react-native-paper';
+import { Button, Divider, Searchbar, Surface, Text, TextInput } from 'react-native-paper';
 import { CARGO_TYPES, PORTS, VESSEL_TYPES } from '../game/core/gameConstants';
 import { calculateCargoLoad } from '../game/core/gameRules';
+import { calculateVesselSpeedKmh } from '../game/core/voyageCalculations';
 import type { CargoOffer, PortId, Vessel } from '../game/core/gameTypes';
 import { CountryFlag } from '../shared/CountryFlag';
 import { formatDurationHours } from '../shared/durationFormat';
@@ -17,10 +18,12 @@ type CargoBoardProps = {
   vessels: Vessel[];
   elapsedGameHours: number;
   portFilter: PortFilter;
+  destinationFilter: PortId | 'all';
+  onChangeDestinationFilter: (filter: PortId | 'all') => void;
   onChangePortFilter: (filter: PortFilter) => void;
   selectedOfferId: string | null;
   onSelectOffer: (offerId: string | null) => void;
-  onAccept: (offerId: string, vesselId: string) => void;
+  onAccept: (offerId: string, vesselId: string, amountTons: number) => void;
 };
 
 const money = (amount: number) => formatEuro(amount);
@@ -60,8 +63,11 @@ function getSortValue(offer: CargoOffer, field: SortField): string | number {
 
 const formatDuration = (hours: number) => formatDurationHours(Math.max(0, hours));
 
-export function CargoBoard({ offers, vessels, elapsedGameHours, portFilter, onChangePortFilter, selectedOfferId, onSelectOffer, onAccept }: CargoBoardProps) {
+export function CargoBoard({ offers, vessels, elapsedGameHours, destinationFilter, onChangeDestinationFilter, portFilter, onChangePortFilter, selectedOfferId, onSelectOffer, onAccept }: CargoBoardProps) {
   const [portQuery, setPortQuery] = useState('');
+  const [destinationQuery, setDestinationQuery] = useState('');
+  const [destinationPickerOpen, setDestinationPickerOpen] = useState(false);
+  const [amountText, setAmountText] = useState('');
   const [portPickerOpen, setPortPickerOpen] = useState(false);
   const [selectedVesselId, setSelectedVesselId] = useState<string | null>(null);
   const [sortField, setSortField] = useState<SortField>('payout');
@@ -96,11 +102,15 @@ export function CargoBoard({ offers, vessels, elapsedGameHours, portFilter, onCh
   useEffect(() => {
     if (selectedOfferId && !selectedOffer) onSelectOffer(null);
   }, [selectedOfferId, selectedOffer, onSelectOffer]);
-  const eligibleVessels = selectedOffer ? vessels.filter((vessel) => vessel.portId === selectedOffer.origin && !vessel.activeCargo && vessel.voyageHoursRemaining === null) : [];
+  const eligibleVessels = selectedOffer ? vessels.filter((vessel) => vessel.portId === selectedOffer.origin && vessel.voyageHoursRemaining === null && vessel.activeCargo.reduce((sum, item) => sum + item.amountTons, 0) < VESSEL_TYPES.find((type) => type.id === vessel.typeId)!.capacityTons) : [];
   const selectedVessel = eligibleVessels.find((vessel) => vessel.id === selectedVesselId) ?? eligibleVessels[0];
   const selectedVesselType = selectedVessel ? VESSEL_TYPES.find((type) => type.id === selectedVessel.typeId) : undefined;
-  const cargoLoad = selectedOffer && selectedVesselType ? calculateCargoLoad(selectedOffer, selectedVesselType.capacityTons) : null;
-  const canAccept = Boolean(selectedOffer && selectedVessel);
+  const availableCapacity = selectedVessel && selectedVesselType ? selectedVesselType.capacityTons - selectedVessel.activeCargo.reduce((sum, item) => sum + item.amountTons, 0) : 0;
+  const maxAmount = selectedOffer ? Math.min(selectedOffer.amountTons, availableCapacity) : 0;
+  const amountTons = amountText === '' ? maxAmount : Number(amountText);
+  const validAmount = Number.isSafeInteger(amountTons) && amountTons > 0 && amountTons <= maxAmount;
+  const cargoLoad = selectedOffer && validAmount ? calculateCargoLoad(selectedOffer, availableCapacity, amountTons) : null;
+  const canAccept = Boolean(selectedOffer && selectedVessel && validAmount);
 
   const chooseFilter = (filter: PortFilter) => {
     onChangePortFilter(filter);
@@ -177,6 +187,11 @@ export function CargoBoard({ offers, vessels, elapsedGameHours, portFilter, onCh
         </Surface>
       )}
 
+      <Searchbar accessibilityLabel="Filter cargo by destination port" placeholder={destinationFilter === 'all' ? 'Any destination' : `To ${PORTS.find((port) => port.id === destinationFilter)?.city}`} value={destinationPickerOpen ? destinationQuery : ''} onFocus={() => { setDestinationQuery(''); setDestinationPickerOpen(true); }} onChangeText={(value) => { setDestinationQuery(value); setDestinationPickerOpen(true); }} style={styles.searchbar} inputStyle={styles.searchInput} />
+      {destinationPickerOpen && <Surface style={styles.portPicker} elevation={1}><ScrollView style={styles.portResults} keyboardShouldPersistTaps="handled">
+        <Pressable style={styles.portOption} onPress={() => { onChangeDestinationFilter('all'); setDestinationPickerOpen(false); }}><Text style={styles.portName}>Any destination</Text></Pressable>
+        {PORTS.filter((port) => `${port.city} ${port.terminal} ${port.country}`.toLocaleLowerCase().includes(destinationQuery.trim().toLocaleLowerCase())).slice(0, MAX_PORT_SUGGESTIONS).map((port) => <Pressable key={port.id} style={styles.portOption} onPress={() => { onChangeDestinationFilter(port.id); setDestinationPickerOpen(false); }}><Text style={styles.portName}>{port.city}</Text><Text style={styles.portMeta}>{port.country}</Text></Pressable>)}
+      </ScrollView></Surface>}
       <ScrollView horizontal showsHorizontalScrollIndicator>
       <Surface style={styles.table} elevation={0}>
         <View style={styles.tableHeader}>
@@ -212,7 +227,7 @@ export function CargoBoard({ offers, vessels, elapsedGameHours, portFilter, onCh
                 accessibilityRole="button"
                 accessibilityLabel={`${origin.city} to ${destination.city}, ${cargo.name}, ${formatNumber(offer.amountTons)} tons, ${formatNumber(offer.distanceKm, { maximumFractionDigits: 1, smartDecimals: true })} kilometres, payout ${money(offer.payout)}, ${money(offer.payout / offer.amountTons)} per ton, due in ${formatDuration(offer.deadlineAtHours - elapsedGameHours)}, offer expires in ${formatDuration(offer.deadlineAtHours - offer.decayPeriodHours / 2 - elapsedGameHours)}`}
                 accessibilityState={{ selected }}
-                onPress={() => { onSelectOffer(offer.id); setSelectedVesselId(null); }}
+                onPress={() => { onSelectOffer(offer.id); setSelectedVesselId(null); setAmountText(''); }}
                 style={[styles.row, selected && styles.selectedRow]}
               >
                 <View style={styles.portCell}>
@@ -255,21 +270,22 @@ export function CargoBoard({ offers, vessels, elapsedGameHours, portFilter, onCh
               return (
                 <Pressable key={vessel.id} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => setSelectedVesselId(vessel.id)} style={[styles.vesselOption, selected && styles.selectedVesselOption]}>
                   <Text style={[styles.vesselOptionName, selected && styles.selectedVesselOptionName]}>{type.name} · {vessel.id.split('-')[1]}</Text>
-                  <Text style={styles.vesselOptionMeta}>{formatNumber(type.capacityTons)} t capacity · {type.speedKmh} km/h</Text>
+                  <Text style={styles.vesselOptionMeta}>{formatNumber(type.capacityTons)} t capacity · {formatNumber(calculateVesselSpeedKmh(type, vessel.activeCargo, vessel.speedRatio), { fractionDigits: 1 })} km/h</Text>
                 </Pressable>
               );
             })}
           </ScrollView>
         </View>
       )}
-      <Text style={styles.acceptHint}>{acceptHint}</Text>
+      {selectedOffer && selectedVessel && <TextInput label={`Quantity in tons (max ${formatNumber(maxAmount)})`} keyboardType="number-pad" value={amountText} placeholder={String(maxAmount)} onChangeText={setAmountText} />}
+      <Text style={styles.acceptHint}>{!validAmount && selectedOffer && selectedVessel ? 'Enter a whole number within the available capacity.' : acceptHint}</Text>
       <Button
         mode="contained"
         buttonColor="#0b7776"
         textColor="#ffffff"
         disabled={!canAccept}
         contentStyle={styles.acceptContent}
-        onPress={() => selectedOffer && selectedVessel && onAccept(selectedOffer.id, selectedVessel.id)}
+        onPress={() => selectedOffer && selectedVessel && onAccept(selectedOffer.id, selectedVessel.id, amountTons)}
       >
         Load onto selected vessel
       </Button>

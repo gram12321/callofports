@@ -16,7 +16,7 @@ export default function HomeScreen() {
   const offers = useGameStore((state) => state.offers);
   const homePort = useGameStore((state) => state.homePort);
   const notice = useGameStore((state) => state.notice);
-  const idlePortIds = new Set(vessels.filter((vessel) => !vessel.activeCargo && vessel.voyageHoursRemaining === null).map((vessel) => vessel.portId));
+  const idlePortIds = new Set(vessels.filter((vessel) => vessel.voyageHoursRemaining === null).map((vessel) => vessel.portId));
   const offerOrigins = idlePortIds.size > 0 ? idlePortIds : homePort ? new Set([homePort]) : null;
   const mapOffers = offerOrigins ? offers.filter((offer) => offerOrigins.has(offer.origin)) : offers;
   useEffect(() => { void initializeRoutes(); }, [initializeRoutes]);

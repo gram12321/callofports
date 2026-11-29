@@ -5,6 +5,17 @@ export const GAME_DAYS_PER_YEAR = 360;
 export const VESSEL_USEFUL_LIFE_YEARS = 20;
 export const VESSEL_USEFUL_LIFE_HOURS = VESSEL_USEFUL_LIFE_YEARS * GAME_DAYS_PER_YEAR * GAME_HOURS_PER_DAY;
 export const PARTIAL_LOAD_PAYOUT_PENALTY = 0.05;
+export const VESSEL_MIN_SPEED_RATIO = 0.01;
+export const VESSEL_MAX_SPEED_RATIO = 1;
+export const VESSEL_OPTIMAL_FUEL_SPEED_RATIO = 0.5;
+export const VESSEL_HIGH_SPEED_FUEL_PENALTY = 3;
+export const VESSEL_MIN_SPEED_FUEL_MULTIPLIER = 0.5;
+export const VESSEL_REFERENCE_WEIGHT_TONS = 1_000;
+export const VESSEL_WEIGHT_FUEL_EXPONENT = 2 / 3;
+export const VESSEL_WEIGHT_SPEED_EXPONENT = 1 / 3;
+export const MAYDAY_RECOVERY_COST_PER_KM = 10;
+export const MAYDAY_RECOVERY_SPEED_KMH = 5;
+export const EXPIRED_CARGO_DISPOSAL_PENALTY_RATIO = 0.1;
 export const OFFER_MIN_CARGO_TONS = 500;
 export const OFFER_MAX_CARGO_TONS = 5_000;
 export const INITIAL_RANDOM_SEED = 20261126;
@@ -19,9 +30,9 @@ export const DISTANCE_PAYOUT_RATE = 30;
 export const OFFER_DISTANCE_MEDIAN_KM = 5_500;
 export const OFFER_DISTANCE_LOG_SIGMA = 0.474;
 export const VESSEL_TYPES = [
-  { id: 'coastal-trader', name: 'Coastal Trader', price: 25_000, usefulLifeHours: VESSEL_USEFUL_LIFE_HOURS, speedKmh: 22, capacityTons: 2_000, color: 0xfff4d5 },
-  { id: 'express-freighter', name: 'Express Freighter', price: 60_000, usefulLifeHours: VESSEL_USEFUL_LIFE_HOURS, speedKmh: 30, capacityTons: 1_500, color: 0x68d9ef },
-  { id: 'bulk-freighter', name: 'Bulk Freighter', price: 100_000, usefulLifeHours: VESSEL_USEFUL_LIFE_HOURS, speedKmh: 18, capacityTons: 5_000, color: 0xf2b653 },
+  { id: 'coastal-trader', name: 'Coastal Trader', price: 25_000, usefulLifeHours: VESSEL_USEFUL_LIFE_HOURS, weightTons: 1_000, speedKmh: 22, capacityTons: 2_000, fuelCapacityLiters: 30_000, fuelLitersPerKm: 1, color: 0xfff4d5 },
+  { id: 'express-freighter', name: 'Express Freighter', price: 60_000, usefulLifeHours: VESSEL_USEFUL_LIFE_HOURS, weightTons: 1_200, speedKmh: 30, capacityTons: 1_500, fuelCapacityLiters: 45_000, fuelLitersPerKm: 1.5, color: 0x68d9ef },
+  { id: 'bulk-freighter', name: 'Bulk Freighter', price: 100_000, usefulLifeHours: VESSEL_USEFUL_LIFE_HOURS, weightTons: 3_000, speedKmh: 18, capacityTons: 5_000, fuelCapacityLiters: 70_000, fuelLitersPerKm: 2, color: 0xf2b653 },
 ] as const;
 export const MIN_CARGO_DISTANCE_KM = 5;
 export const MAX_PORT_WATER_DISTANCE_KM = 150;

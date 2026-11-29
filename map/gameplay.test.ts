@@ -29,8 +29,8 @@ test('bundled route drives offer distance, voyage duration and delivery', () => 
   assert.ok(offer);
   assert.equal(offer.distanceKm, bundledPortRoutes[`${offer.origin}:${offer.destination}`].distanceKm);
   const cashBefore = state.cash;
-  state = startVoyage(acceptCargo(state, offer.id, vesselId), vesselId);
-  const loadedCargo = state.vessels[0].activeCargo;
+  state = startVoyage(acceptCargo(state, offer.id, vesselId, Math.min(offer.amountTons, VESSEL_TYPES.find((item) => item.id === state.vessels[0].typeId)!.capacityTons)), vesselId);
+  const loadedCargo = state.vessels[0].activeCargo[0];
   assert.ok(loadedCargo);
   const speed = VESSEL_TYPES.find((item) => item.id === state.vessels[0].typeId)!.speedKmh;
   assert.equal(state.vessels[0].voyageHoursRemaining, loadedCargo.distanceKm / speed);

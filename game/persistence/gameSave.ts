@@ -22,13 +22,21 @@ function isCargoOffer(value: unknown): boolean {
 function isVessel(value: unknown): boolean {
   if (!value || typeof value !== 'object') return false;
   const vessel = value as Partial<GameState['vessels'][number]>;
-  return typeof vessel.id === 'string'
+  const type = VESSEL_TYPES.find((item) => item.id === vessel.typeId);
+  return !!type && typeof vessel.fuelLiters === 'number' && Number.isFinite(vessel.fuelLiters) && vessel.fuelLiters >= 0 && vessel.fuelLiters <= type.fuelCapacityLiters
+    && typeof vessel.speedRatio === 'number' && Number.isFinite(vessel.speedRatio) && vessel.speedRatio >= 0.01 && vessel.speedRatio <= 1
+    && (vessel.voyageDistanceRemainingKm === null || (typeof vessel.voyageDistanceRemainingKm === 'number' && Number.isFinite(vessel.voyageDistanceRemainingKm) && vessel.voyageDistanceRemainingKm >= 0))
+    && (vessel.voyageHoursRemaining === null) === (vessel.voyageDistanceRemainingKm === null)
+    && (vessel.maydayDiversion === null || (!!vessel.maydayDiversion && typeof vessel.maydayDiversion === 'object' && PORTS.some((port) => port.id === vessel.maydayDiversion?.portId) && typeof vessel.maydayDiversion.distanceKm === 'number' && Number.isFinite(vessel.maydayDiversion.distanceKm) && vessel.maydayDiversion.distanceKm >= 0 && Number.isFinite(vessel.maydayDiversion.startPoint?.lat) && Number.isFinite(vessel.maydayDiversion.startPoint?.lon)))
+    && typeof vessel.id === 'string'
     && VESSEL_TYPES.some((type) => type.id === vessel.typeId)
     && typeof vessel.purchasedAtHours === 'number' && Number.isFinite(vessel.purchasedAtHours)
     && PORTS.some((port) => port.id === vessel.portId)
-    && (vessel.activeCargo === null || isCargoOffer(vessel.activeCargo))
+    && Array.isArray(vessel.activeCargo) && vessel.activeCargo.every(isCargoOffer)
+    && vessel.activeCargo.reduce((sum, cargo) => sum + cargo.amountTons, 0) <= type.capacityTons
+    && (vessel.destination === null || PORTS.some((port) => port.id === vessel.destination))
     && (vessel.voyageHoursRemaining === null || (typeof vessel.voyageHoursRemaining === 'number' && Number.isFinite(vessel.voyageHoursRemaining)))
-    && (vessel.voyageHoursRemaining === null || vessel.activeCargo !== null);
+    && (vessel.voyageHoursRemaining === null || vessel.destination !== null);
 }
 
 function isGoodsRatioRecord(value: unknown): boolean {
@@ -74,9 +82,10 @@ function isGameState(value: unknown): value is GameSave {
     && typeof state.companyName === 'string' && state.companyName.length <= 40
     && typeof state.hasCompletedWelcome === 'boolean'
     && typeof state.cash === 'number' && Number.isFinite(state.cash)
-    && Array.isArray(state.financeTransactions) && state.financeTransactions.every((transaction) => !!transaction && typeof transaction.id === 'string' && typeof transaction.elapsedGameHours === 'number' && Number.isFinite(transaction.elapsedGameHours) && typeof transaction.description === 'string' && typeof transaction.amount === 'number' && Number.isFinite(transaction.amount) && (transaction.category === 'income' || transaction.category === 'capital') && typeof transaction.cashAfter === 'number' && Number.isFinite(transaction.cashAfter))
+    && Array.isArray(state.financeTransactions) && state.financeTransactions.every((transaction) => !!transaction && typeof transaction.id === 'string' && typeof transaction.elapsedGameHours === 'number' && Number.isFinite(transaction.elapsedGameHours) && typeof transaction.description === 'string' && typeof transaction.amount === 'number' && Number.isFinite(transaction.amount) && (transaction.category === 'income' || transaction.category === 'capital' || transaction.category === 'expense') && typeof transaction.cashAfter === 'number' && Number.isFinite(transaction.cashAfter))
     && (state.homePort === null || PORTS.some((port) => port.id === state.homePort))
     && Array.isArray(state.vessels) && state.vessels.every(isVessel)
+    && Array.isArray(state.pendingMaydayEvents) && state.pendingMaydayEvents.every((event) => !!event && typeof event.id === 'string' && typeof event.vesselId === 'string' && typeof event.vesselName === 'string' && PORTS.some((port) => port.id === event.portId) && typeof event.distanceKm === 'number' && Number.isFinite(event.distanceKm) && event.distanceKm >= 0 && typeof event.cost === 'number' && Number.isFinite(event.cost) && event.cost >= 0 && typeof event.elapsedGameHours === 'number' && Number.isFinite(event.elapsedGameHours))
     && (state.vessels.length === 0 || state.homePort !== null)
     && state.vessels.length === new Set(state.vessels.map((vessel) => vessel.id)).size
     && typeof state.elapsedGameHours === 'number' && Number.isFinite(state.elapsedGameHours)

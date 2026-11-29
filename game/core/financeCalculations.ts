@@ -14,6 +14,7 @@ export function calculateFinanceSummary(vessels: Vessel[], transactions: Finance
   const start = getFinancePeriodStart(hours, period);
   const vesselValues = vessels.map((vessel) => ({ vessel, type: VESSEL_TYPES.find((item) => item.id === vessel.typeId)!, value: calculateVesselValue(vessel, hours) }));
   const income = transactions.filter((item) => item.category === 'income' && item.elapsedGameHours >= start && item.elapsedGameHours <= hours).reduce((sum, item) => sum + item.amount, 0);
+  const expenses = transactions.filter((item) => item.category === 'expense' && item.elapsedGameHours >= start && item.elapsedGameHours <= hours).reduce((sum, item) => sum - item.amount, 0);
   const periodDepreciation = vesselValues.reduce((sum, item) => {
     const previous = calculateVesselValue(item.vessel, Math.max(start, item.vessel.purchasedAtHours));
     return sum + previous - item.value;
@@ -23,7 +24,8 @@ export function calculateFinanceSummary(vessels: Vessel[], transactions: Finance
     fleetValue: vesselValues.reduce((sum, item) => sum + item.value, 0),
     depreciation: vesselValues.reduce((sum, item) => sum + item.type.price - item.value, 0),
     income,
+    expenses,
     periodDepreciation,
-    netIncome: income - periodDepreciation,
+    netIncome: income - expenses - periodDepreciation,
   };
 }
