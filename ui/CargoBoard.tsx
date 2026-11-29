@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Divider, Searchbar, Surface, Text, TextInput } from 'react-native-paper';
-import { CARGO_TYPES, PORTS, VESSEL_TYPES } from '../game/core/gameConstants';
-import { calculateCargoLoad } from '../game/core/gameRules';
-import { calculateVesselSpeedKmh } from '../game/core/voyageCalculations';
+import { CARGO_TYPES, PARTIAL_LOAD_PAYOUT_PENALTY, PORTS, VESSEL_TYPES } from '../game/core/gameConstants';
+import { calculateCargoLoad } from '../game/core/cargo/cargoOperations';
+import { calculateAvailableCargoCapacity, calculateCargoValuePerTon, calculateMaximumCargoLoad, canVesselLoadCargo, getCargoOfferExpiryHours, isCargoOverdue, isValidCargoLoadAmount } from '../game/core/cargo/cargoQueries';
+import { calculateVesselSpeedKmh } from '../game/core/voyage/voyageCalculations';
 import type { CargoOffer, PortId, Vessel } from '../game/core/gameTypes';
 import { CountryFlag } from '../shared/CountryFlag';
 import { formatDurationHours } from '../shared/durationFormat';
@@ -57,7 +58,7 @@ function getSortValue(offer: CargoOffer, field: SortField): string | number {
     case 'amountTons':
       return offer.amountTons;
     case 'valuePerTon':
-      return offer.payout / offer.amountTons;
+      return calculateCargoValuePerTon(offer);
   }
 }
 
@@ -102,13 +103,13 @@ export function CargoBoard({ offers, vessels, elapsedGameHours, destinationFilte
   useEffect(() => {
     if (selectedOfferId && !selectedOffer) onSelectOffer(null);
   }, [selectedOfferId, selectedOffer, onSelectOffer]);
-  const eligibleVessels = selectedOffer ? vessels.filter((vessel) => vessel.portId === selectedOffer.origin && vessel.voyageHoursRemaining === null && vessel.activeCargo.reduce((sum, item) => sum + item.amountTons, 0) < VESSEL_TYPES.find((type) => type.id === vessel.typeId)!.capacityTons) : [];
+  const eligibleVessels = selectedOffer ? vessels.filter((vessel) => canVesselLoadCargo(vessel, VESSEL_TYPES.find((type) => type.id === vessel.typeId)!.capacityTons, selectedOffer.origin)) : [];
   const selectedVessel = eligibleVessels.find((vessel) => vessel.id === selectedVesselId) ?? eligibleVessels[0];
   const selectedVesselType = selectedVessel ? VESSEL_TYPES.find((type) => type.id === selectedVessel.typeId) : undefined;
-  const availableCapacity = selectedVessel && selectedVesselType ? selectedVesselType.capacityTons - selectedVessel.activeCargo.reduce((sum, item) => sum + item.amountTons, 0) : 0;
-  const maxAmount = selectedOffer ? Math.min(selectedOffer.amountTons, availableCapacity) : 0;
+  const availableCapacity = selectedVessel && selectedVesselType ? calculateAvailableCargoCapacity(selectedVesselType.capacityTons, selectedVessel.activeCargo) : 0;
+  const maxAmount = selectedOffer ? calculateMaximumCargoLoad(selectedOffer.amountTons, availableCapacity) : 0;
   const amountTons = amountText === '' ? maxAmount : Number(amountText);
-  const validAmount = Number.isSafeInteger(amountTons) && amountTons > 0 && amountTons <= maxAmount;
+  const validAmount = selectedOffer ? isValidCargoLoadAmount(amountTons, availableCapacity, selectedOffer.amountTons) : false;
   const cargoLoad = selectedOffer && validAmount ? calculateCargoLoad(selectedOffer, availableCapacity, amountTons) : null;
   const canAccept = Boolean(selectedOffer && selectedVessel && validAmount);
 
@@ -132,8 +133,8 @@ export function CargoBoard({ offers, vessels, elapsedGameHours, destinationFilte
   if (!vessels.length) acceptHint = 'Buy a vessel to start transporting cargo.';
   else if (selectedOffer && !eligibleVessels.length) acceptHint = `An idle vessel must be in ${PORTS.find((port) => port.id === selectedOffer.origin)?.city} to load this cargo.`;
   else if (selectedOffer && selectedVessel && cargoLoad) {
-    const partialPenalty = cargoLoad.loaded.amountTons < selectedOffer.amountTons ? ' · 5% partial-load penalty' : '';
-    acceptHint = `Load ${formatNumber(cargoLoad.loaded.amountTons)} t with ${selectedVesselType?.name} · ${money(cargoLoad.loaded.payout)} (${money(cargoLoad.loaded.payout / cargoLoad.loaded.amountTons)}/t)${partialPenalty}.`;
+    const partialPenalty = cargoLoad.loaded.amountTons < selectedOffer.amountTons ? ` · ${formatNumber(PARTIAL_LOAD_PAYOUT_PENALTY * 100)}% partial-load penalty` : '';
+    acceptHint = `Load ${formatNumber(cargoLoad.loaded.amountTons)} t with ${selectedVesselType?.name} · ${money(cargoLoad.loaded.payout)} (${money(calculateCargoValuePerTon(cargoLoad.loaded))}/t)${partialPenalty}.`;
   }
 
   return (
@@ -225,7 +226,7 @@ export function CargoBoard({ offers, vessels, elapsedGameHours, destinationFilte
               {index > 0 && <Divider style={styles.divider} />}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${origin.city} to ${destination.city}, ${cargo.name}, ${formatNumber(offer.amountTons)} tons, ${formatNumber(offer.distanceKm, { maximumFractionDigits: 1, smartDecimals: true })} kilometres, payout ${money(offer.payout)}, ${money(offer.payout / offer.amountTons)} per ton, due in ${formatDuration(offer.deadlineAtHours - elapsedGameHours)}, offer expires in ${formatDuration(offer.deadlineAtHours - offer.decayPeriodHours / 2 - elapsedGameHours)}`}
+                accessibilityLabel={`${origin.city} to ${destination.city}, ${cargo.name}, ${formatNumber(offer.amountTons)} tons, ${formatNumber(offer.distanceKm, { maximumFractionDigits: 1, smartDecimals: true })} kilometres, payout ${money(offer.payout)}, ${money(calculateCargoValuePerTon(offer))} per ton, due in ${formatDuration(offer.deadlineAtHours - elapsedGameHours)}, offer expires in ${formatDuration(getCargoOfferExpiryHours(offer) - elapsedGameHours)}`}
                 accessibilityState={{ selected }}
                 onPress={() => { onSelectOffer(offer.id); setSelectedVesselId(null); setAmountText(''); }}
                 style={[styles.row, selected && styles.selectedRow]}
@@ -245,13 +246,13 @@ export function CargoBoard({ offers, vessels, elapsedGameHours, destinationFilte
                   <Text style={styles.payoutValue} numberOfLines={1}>{money(offer.payout)}</Text>
                 </View>
                 <View style={styles.deadlineCell}>
-                  <Text style={[styles.deadlineValue, offer.deadlineAtHours <= elapsedGameHours && styles.overdue]} numberOfLines={1}>
-                    {offer.deadlineAtHours <= elapsedGameHours ? 'OVERDUE' : `DUE ${formatDuration(offer.deadlineAtHours - elapsedGameHours)}`}
+                  <Text style={[styles.deadlineValue, isCargoOverdue(offer, elapsedGameHours) && styles.overdue]} numberOfLines={1}>
+                    {isCargoOverdue(offer, elapsedGameHours) ? 'OVERDUE' : `DUE ${formatDuration(offer.deadlineAtHours - elapsedGameHours)}`}
                   </Text>
-                  <Text style={styles.deadlineValue} numberOfLines={1}>EXP {formatDuration(offer.deadlineAtHours - offer.decayPeriodHours / 2 - elapsedGameHours)}</Text>
+                  <Text style={styles.deadlineValue} numberOfLines={1}>EXP {formatDuration(getCargoOfferExpiryHours(offer) - elapsedGameHours)}</Text>
                 </View>
                 <View style={styles.valueCell}>
-                  <Text style={styles.payoutValue} numberOfLines={1}>{money(offer.payout / offer.amountTons)}/t</Text>
+                  <Text style={styles.payoutValue} numberOfLines={1}>{money(calculateCargoValuePerTon(offer))}/t</Text>
                 </View>
               </Pressable>
             </View>

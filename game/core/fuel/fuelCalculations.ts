@@ -4,8 +4,8 @@ import {
   FUEL_PRICE_WEALTH_OFFSET,
   NET_EXPORTER_DISCOUNT_VARIATION,
   NET_EXPORTER_FUEL_DISCOUNT,
-} from './gameConstants';
-import type { PortId } from './gameTypes';
+} from '../gameConstants';
+import type { PortId } from '../gameTypes';
 
 type FuelMarket = { wealth: number; netExporter: boolean };
 

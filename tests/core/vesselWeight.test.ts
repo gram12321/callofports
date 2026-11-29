@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { VESSEL_TYPES } from './gameConstants';
-import { calculateVesselFuelLitersPerKm, calculateVesselSpeedKmh, calculateVesselWeightTons } from './voyageCalculations';
-import { advanceTime, buyVessel, createNewGame, setHomePort, setVesselSpeed, startVoyage } from './gameRules';
-import type { CargoOffer } from './gameTypes';
+import { VESSEL_TYPES } from '../../game/core/gameConstants';
+import { calculateVesselFuelLitersPerKm, calculateVesselSpeedKmh, calculateVesselWeightTons } from '../../game/core/voyage/voyageCalculations';
+import { advanceTime, buyVessel, createNewGame, setHomePort, setVesselSpeed, startVoyage } from '../../game/core/index';
+import type { CargoOffer } from '../../game/core/gameTypes';
 
 test('cargo weight combines all orders and reduces speed while increasing fuel use', () => {
   const vessel = VESSEL_TYPES[0];

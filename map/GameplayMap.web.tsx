@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { PORTS, VESSEL_TYPES } from '../game/core/gameConstants';
 import type { CargoOffer } from '../game/core/gameTypes';
+import { calculateVoyageProgress } from '../game/core/vessel/vesselQueries';
 import { useGameStore } from '../game/state/useGameStore';
 import { formatDurationHours } from '../shared/durationFormat';
 import { WorldMapScene, type GameplayVesselMarker } from './WorldMapScene.web';
@@ -10,7 +11,6 @@ export function GameplayMap({ offers, selectedOffer }: { offers: CargoOffer[]; s
   const scene = useRef<WorldMapScene | null>(null);
   const vessels = useGameStore((state) => state.vessels);
   const routes = useGameStore((state) => state.routes);
-  const idleVessels = vessels.filter((vessel) => vessel.activeCargo.length === 0 && vessel.voyageHoursRemaining === null);
   const fleet: GameplayVesselMarker[] = vessels.map((vessel, index) => {
     const type = VESSEL_TYPES.find((item) => item.id === vessel.typeId)!;
     const voyageRoute = vessel.destination ? routes[`${vessel.portId}:${vessel.destination}`] : undefined;
@@ -21,7 +21,7 @@ export function GameplayMap({ offers, selectedOffer }: { offers: CargoOffer[]; s
         : voyageRoute ?? null
       : null;
     const progress = vessel.voyageDistanceRemainingKm !== null && route
-      ? Math.max(0, Math.min(1, 1 - vessel.voyageDistanceRemainingKm / route.distanceKm))
+      ? calculateVoyageProgress(vessel.voyageDistanceRemainingKm, route.distanceKm)
       : undefined;
     const number = vessels.slice(0, index + 1).filter((candidate) => candidate.typeId === vessel.typeId).length;
     return {

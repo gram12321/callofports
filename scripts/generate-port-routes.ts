@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 const output = 'game/navigation/generatedPortRoutes.json';
 const sources = [
-  'game/core/gameConstants.ts', 'game/navigation/navigationConstants.ts',
+  'game/core/port/portConstants.ts', 'game/navigation/navigationConstants.ts',
   'game/navigation/navigation.ts', 'game/navigation/landMask.ts',
   'scripts/extract-searoute-network.py', 'scripts/evaluate-searoute.ts',
   'scripts/generate-port-routes.ts', 'third_party/searoute/marnet_plus_20km.gpkg',

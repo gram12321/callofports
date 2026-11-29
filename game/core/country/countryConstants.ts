@@ -1,0 +1,31 @@
+import type { CountryDefinition } from './countryTypes';
+
+// Exporter status is a game-balance decision; the US is deliberately excluded.
+export const COUNTRY_DEFINITIONS: Record<string, CountryDefinition> = {
+  Netherlands: { netExporter: false, wealth: 0.72, goodsRatios: { 'consumer-goods': 0.4, 'refrigerated-food': 0.3, machinery: 0.3 } },
+  Belgium: { netExporter: false, wealth: 0.68, goodsRatios: { 'consumer-goods': 0.4, 'refrigerated-food': 0.35, machinery: 0.25 } },
+  Germany: { netExporter: false, wealth: 0.8, goodsRatios: { 'consumer-goods': 0.3, 'refrigerated-food': 0.25, machinery: 0.45 } },
+  'United States': { netExporter: false, wealth: 0.82, goodsRatios: { 'consumer-goods': 0.4, 'refrigerated-food': 0.35, machinery: 0.25 } },
+  'New Zealand': { netExporter: false, wealth: 0.66, goodsRatios: { 'consumer-goods': 0.3, 'refrigerated-food': 0.5, machinery: 0.2 } },
+  China: { netExporter: false, wealth: 0.62, goodsRatios: { 'consumer-goods': 0.35, 'refrigerated-food': 0.25, machinery: 0.4 } },
+  Singapore: { netExporter: false, wealth: 0.86, goodsRatios: { 'consumer-goods': 0.4, 'refrigerated-food': 0.3, machinery: 0.3 } },
+  'United Arab Emirates': { netExporter: true, wealth: 0.78, goodsRatios: { 'consumer-goods': 0.4, 'refrigerated-food': 0.25, machinery: 0.35 } },
+  Egypt: { netExporter: false, wealth: 0.38, goodsRatios: { 'consumer-goods': 0.4, 'refrigerated-food': 0.4, machinery: 0.2 } },
+  Sweden: { netExporter: false, wealth: 0.76, goodsRatios: { 'consumer-goods': 0.35, 'refrigerated-food': 0.3, machinery: 0.35 } },
+  Canada: { netExporter: true, wealth: 0.78, goodsRatios: { 'consumer-goods': 0.35, 'refrigerated-food': 0.3, machinery: 0.35 } },
+  Brazil: { netExporter: true, wealth: 0.62, goodsRatios: { 'consumer-goods': 0.4, 'refrigerated-food': 0.35, machinery: 0.25 } },
+  Argentina: { netExporter: false, wealth: 0.64, goodsRatios: { 'consumer-goods': 0.4, 'refrigerated-food': 0.4, machinery: 0.2 } },
+  Peru: { netExporter: false, wealth: 0.55, goodsRatios: { 'consumer-goods': 0.45, 'refrigerated-food': 0.35, machinery: 0.2 } },
+  'South Africa': { netExporter: false, wealth: 0.68, goodsRatios: { 'consumer-goods': 0.35, 'refrigerated-food': 0.3, machinery: 0.35 } },
+  Nigeria: { netExporter: true, wealth: 0.48, goodsRatios: { 'consumer-goods': 0.45, 'refrigerated-food': 0.4, machinery: 0.15 } },
+  Kenya: { netExporter: false, wealth: 0.5, goodsRatios: { 'consumer-goods': 0.4, 'refrigerated-food': 0.4, machinery: 0.2 } },
+  Portugal: { netExporter: false, wealth: 0.7, goodsRatios: { 'consumer-goods': 0.4, 'refrigerated-food': 0.35, machinery: 0.25 } },
+  Turkey: { netExporter: false, wealth: 0.66, goodsRatios: { 'consumer-goods': 0.4, 'refrigerated-food': 0.3, machinery: 0.3 } },
+  Greece: { netExporter: false, wealth: 0.68, goodsRatios: { 'consumer-goods': 0.35, 'refrigerated-food': 0.35, machinery: 0.3 } },
+  Japan: { netExporter: false, wealth: 0.9, goodsRatios: { 'consumer-goods': 0.3, 'refrigerated-food': 0.25, machinery: 0.45 } },
+  India: { netExporter: false, wealth: 0.58, goodsRatios: { 'consumer-goods': 0.45, 'refrigerated-food': 0.35, machinery: 0.2 } },
+  'South Korea': { netExporter: false, wealth: 0.82, goodsRatios: { 'consumer-goods': 0.3, 'refrigerated-food': 0.3, machinery: 0.4 } },
+  Australia: { netExporter: false, wealth: 0.82, goodsRatios: { 'consumer-goods': 0.35, 'refrigerated-food': 0.3, machinery: 0.35 } },
+  Russia: { netExporter: true, wealth: 0.62, goodsRatios: { 'consumer-goods': 0.35, 'refrigerated-food': 0.3, machinery: 0.35 } },
+  Georgia: { netExporter: false, wealth: 0.55, goodsRatios: { 'consumer-goods': 0.4, 'refrigerated-food': 0.4, machinery: 0.2 } },
+};

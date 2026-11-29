@@ -1,9 +1,8 @@
 import {
   CARGO_TYPES,
   DISTANCE_PAYOUT_RATE,
-  INITIAL_COUNTRY_ECONOMY,
+  COUNTRY_DEFINITIONS,
   INITIAL_OFFER_SCALE,
-  INITIAL_PORT_GOODS_RATIOS,
   INITIAL_RANDOM_SEED,
   MIN_CARGO_DISTANCE_KM,
   OFFER_MAX_DEADLINE_PERIODS,
@@ -16,10 +15,10 @@ import {
   OFFER_DISTANCE_MEDIAN_KM,
   OFFER_VARIATION_MAX,
   OFFER_VARIATION_MIN,
-  NET_EXPORTING_NATIONS,
   PORTS,
-} from './gameConstants';
-import type { CargoOffer, CountryEconomy, GameState, PortEconomy, PortId } from './gameTypes';
+} from '../gameConstants';
+import type { CargoOffer, CountryEconomy, GameState, PortEconomy, PortId } from '../gameTypes';
+import { getCargoOfferExpiryHours } from './cargoQueries';
 
 function nextRandom(seed: number): { value: number; seed: number } {
   const nextSeed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -30,15 +29,14 @@ export function initialPortEconomy(): Record<PortId, PortEconomy> {
   return Object.fromEntries(PORTS.map((port) => [port.id, {
     size: port.size,
     incomingRatio: port.incomingRatio,
-    goodsRatios: { ...INITIAL_PORT_GOODS_RATIOS[port.id] },
+    goodsRatios: { ...port.initialGoodsRatios },
   }])) as Record<PortId, PortEconomy>;
 }
 
 export function initialCountryEconomy(): Record<string, CountryEconomy> {
   return Object.fromEntries([...new Set(PORTS.map((port) => port.country))].map((country) => [country, {
-    ...INITIAL_COUNTRY_ECONOMY[country],
-    netExporter: NET_EXPORTING_NATIONS.includes(country as (typeof NET_EXPORTING_NATIONS)[number]),
-    goodsRatios: { ...INITIAL_COUNTRY_ECONOMY[country].goodsRatios } as CountryEconomy['goodsRatios'],
+    ...COUNTRY_DEFINITIONS[country],
+    goodsRatios: { ...COUNTRY_DEFINITIONS[country].goodsRatios },
   }]));
 }
 
@@ -212,7 +210,7 @@ export function advanceOfferMarket(state: GameState): GameState {
   }
   return {
     ...state,
-    offers: offers.filter((offer) => state.elapsedGameHours < offer.deadlineAtHours - offer.decayPeriodHours / 2)
+    offers: offers.filter((offer) => state.elapsedGameHours < getCargoOfferExpiryHours(offer))
       .map((offer) => quoteOffer(offer, state.elapsedGameHours)),
     randomSeed: seed,
     nextOfferAtHoursByPort: schedule,

@@ -1,10 +1,13 @@
 import { create } from 'zustand';
-import { acceptCargo, acknowledgeMayday, addCash, advanceTime, buyVessel, createNewGame, deliverExpiredCargo, dumpExpiredCargo, refuelVessel, setVesselDestination, setCountryEconomy, setHomePort, setPortEconomy, setVesselSpeed, startVoyage } from '../core/gameRules';
+import { completeWelcome, updateCompanyName } from '../core/company/companyOperations';
+import { acceptCargo, acknowledgeMayday, addCash, advanceTime, buyVessel, createNewGame, deliverExpiredCargo, dumpExpiredCargo, refuelVessel, setVesselDestination, setCountryEconomy, setHomePort, setPortEconomy, setVesselSpeed, startVoyage } from '../core';
 import type { CountryEconomy, GameState, PortEconomy, PortId, VesselTypeId } from '../core/gameTypes';
 import { bundledPortRoutes } from '../navigation/bundledPortRoutes';
 import { clearGameSave, loadGameSave, saveGame } from '../persistence/gameSave';
+import { presentGameState } from './noticeFormatting';
 
-type GameStore = GameState & {
+type GameStore = Omit<GameState, 'notice'> & {
+  notice: string;
   routeStatus: 'idle' | 'loading' | 'ready' | 'error';
   routeMessage: string;
   initializeRoutes: () => Promise<void>;
@@ -28,48 +31,41 @@ type GameStore = GameState & {
 };
 
 export const useGameStore = create<GameStore>((set, get) => ({
-  ...createNewGame({}),
+  ...presentGameState(createNewGame({})),
   routeStatus: 'idle',
   routeMessage: '',
   initializeRoutes: async () => {
     if (get().routeStatus === 'loading' || get().routeStatus === 'ready') return;
     set({ routeStatus: 'loading', routeMessage: '', routes: bundledPortRoutes });
     try {
-      const savedGame = await loadGameSave();
-      if (savedGame) {
-        const cargos = [...savedGame.offers, ...savedGame.vessels.flatMap((vessel) => vessel.activeCargo)];
-        if (cargos.some((cargo) => {
-          const route = bundledPortRoutes[`${cargo.origin}:${cargo.destination}`];
-          return !route || Math.abs(route.distanceKm - cargo.distanceKm) > 0.001;
-        })) throw new Error('Saved game routes are incompatible with the current game. Reset the save to start fresh.');
-      }
-      set({ ...(savedGame ? { ...savedGame, routes: bundledPortRoutes } : createNewGame(bundledPortRoutes)), routeStatus: 'ready', routeMessage: '' });
+      const savedGame = await loadGameSave(bundledPortRoutes);
+      set({ ...(savedGame ? presentGameState({ ...savedGame, routes: bundledPortRoutes }) : presentGameState(createNewGame(bundledPortRoutes))), routeStatus: 'ready', routeMessage: '' });
     } catch (error) {
       set({ routeStatus: 'error', routeMessage: error instanceof Error ? error.message : 'Could not load the saved game.' });
     }
   },
-  purchaseVessel: (typeId) => set((state) => buyVessel(state, typeId)),
-  chooseHomePort: (portId) => set((state) => setHomePort(state, portId)),
-  updateCompanyName: (companyName) => set({ companyName: companyName.trim().slice(0, 40) }),
-  completeWelcome: (companyName, homePort) => set((state) => ({ ...setHomePort(state, homePort), companyName: companyName.trim().slice(0, 40), hasCompletedWelcome: true, notice: 'Your company is ready to set sail.' })),
-  takeCargo: (offerId, vesselId, amountTons) => set((state) => acceptCargo(state, offerId, vesselId, amountTons)),
-  setDestination: (vesselId, destination) => set((state) => setVesselDestination(state, vesselId, destination)),
-  refuel: (vesselId, targetRatio) => set((state) => refuelVessel(state, vesselId, targetRatio)),
-  deliverExpiredCargo: (vesselId, cargoId) => set((state) => deliverExpiredCargo(state, vesselId, cargoId)),
-  dumpExpiredCargo: (vesselId, cargoId) => set((state) => dumpExpiredCargo(state, vesselId, cargoId)),
-  setVesselSpeed: (vesselId, speedRatio) => set((state) => setVesselSpeed(state, vesselId, speedRatio)),
-  acknowledgeMayday: (eventId) => set((state) => acknowledgeMayday(state, eventId)),
-  depart: (vesselId) => set((state) => startVoyage(state, vesselId)),
-  advanceTime: (hours) => set((state) => advanceTime(state, hours)),
-  addCash: (amount) => set((state) => addCash(state, amount)),
+  purchaseVessel: (typeId) => set((state) => presentGameState(buyVessel(state, typeId))),
+  chooseHomePort: (portId) => set((state) => presentGameState(setHomePort(state, portId))),
+  updateCompanyName: (companyName) => set((state) => presentGameState(updateCompanyName(state, companyName))),
+  completeWelcome: (companyName, homePort) => set((state) => presentGameState(completeWelcome(state, companyName, homePort))),
+  takeCargo: (offerId, vesselId, amountTons) => set((state) => presentGameState(acceptCargo(state, offerId, vesselId, amountTons))),
+  setDestination: (vesselId, destination) => set((state) => presentGameState(setVesselDestination(state, vesselId, destination))),
+  refuel: (vesselId, targetRatio) => set((state) => presentGameState(refuelVessel(state, vesselId, targetRatio))),
+  deliverExpiredCargo: (vesselId, cargoId) => set((state) => presentGameState(deliverExpiredCargo(state, vesselId, cargoId))),
+  dumpExpiredCargo: (vesselId, cargoId) => set((state) => presentGameState(dumpExpiredCargo(state, vesselId, cargoId))),
+  setVesselSpeed: (vesselId, speedRatio) => set((state) => presentGameState(setVesselSpeed(state, vesselId, speedRatio))),
+  acknowledgeMayday: (eventId) => set((state) => presentGameState(acknowledgeMayday(state, eventId))),
+  depart: (vesselId) => set((state) => presentGameState(startVoyage(state, vesselId))),
+  advanceTime: (hours) => set((state) => presentGameState(advanceTime(state, hours))),
+  addCash: (amount) => set((state) => presentGameState(addCash(state, amount))),
   resetGame: async () => {
     const { routes, routeStatus, companyName, homePort, hasCompletedWelcome } = get();
     if (routeStatus === 'loading' || !Object.keys(routes).length) return;
     await clearGameSave();
-    set({ ...createNewGame(routes), companyName, homePort, hasCompletedWelcome, routeStatus: 'ready', routeMessage: '' });
+    set({ ...presentGameState(createNewGame(routes)), companyName, homePort, hasCompletedWelcome, routeStatus: 'ready', routeMessage: '' });
   },
-  setPortEconomy: (portId, economy) => set((state) => setPortEconomy(state, portId, economy)),
-  setCountryEconomy: (country, economy) => set((state) => setCountryEconomy(state, country, economy)),
+  setPortEconomy: (portId, economy) => set((state) => presentGameState(setPortEconomy(state, portId, economy))),
+  setCountryEconomy: (country, economy) => set((state) => presentGameState(setCountryEconomy(state, country, economy))),
 }));
 
 useGameStore.subscribe((state) => {

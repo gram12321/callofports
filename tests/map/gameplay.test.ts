@@ -1,10 +1,11 @@
 ﻿import assert from 'node:assert/strict';
 import test from 'node:test';
-import { VESSEL_TYPES } from '../game/core/gameConstants';
-import { acceptCargo, advanceTime, buyVessel, createNewGame, setHomePort, startVoyage } from '../game/core/gameRules';
-import { distanceKm } from '../game/navigation/navigation';
-import { calculatePortPairRoute } from '../game/navigation/portRoutes';
-import { bundledPortRoutes } from '../game/navigation/bundledPortRoutes';
+import { VESSEL_TYPES } from '../../game/core/vessel/vesselConstants';
+import { calculateVesselFuelLitersPerKm, calculateVesselSpeedKmh } from '../../game/core/voyage/voyageCalculations';
+import { acceptCargo, advanceTime, buyVessel, createNewGame, setHomePort, startVoyage } from '../../game/core';
+import { distanceKm } from '../../game/navigation/navigation';
+import { calculatePortPairRoute } from '../../game/navigation/portRoutes';
+import { bundledPortRoutes } from '../../game/navigation/bundledPortRoutes';
 
 test('nearby ports below five kilometres are excluded; same-cell ports use geographic distance', async () => {
   const water = { lat: 52.125, lon: 4.125 }, origin = { lat: 52, lon: 4 };
@@ -23,19 +24,27 @@ test('bundled route drives offer distance, voyage duration and delivery', () => 
   const mediterranean = bundledPortRoutes['alexandria:rotterdam'];
   assert.ok(mediterranean && mediterranean.distanceKm < 7000);
   assert.ok(mediterranean.passages.includes('Strait of Gibraltar'));
-  let state = buyVessel(setHomePort(createNewGame(bundledPortRoutes), 'rotterdam'), 'coastal-trader');
-  const vesselId = state.vessels[0].id;
-  const offer = state.offers.find((item) => item.origin === 'rotterdam');
-  assert.ok(offer);
+  const initial = createNewGame(bundledPortRoutes);
+  const type = VESSEL_TYPES.find((item) => item.id === 'coastal-trader')!;
+  const offer = initial.offers.find((item) => {
+    const cargoWeight = [{ amountTons: Math.min(item.amountTons, type.capacityTons) }];
+    const speed = calculateVesselSpeedKmh(type, cargoWeight, 1);
+    const travelHours = item.distanceKm / speed;
+    return travelHours > 6 && travelHours <= item.deadlineAtHours
+      && item.distanceKm * calculateVesselFuelLitersPerKm(type, cargoWeight, 1) <= type.fuelCapacityLiters;
+  });
+  assert.ok(offer, 'initial market should contain a feasible bundled route');
   assert.equal(offer.distanceKm, bundledPortRoutes[`${offer.origin}:${offer.destination}`].distanceKm);
+  let state = buyVessel(setHomePort(initial, offer.origin), type.id);
+  const vesselId = state.vessels[0].id;
   const cashBefore = state.cash;
   state = startVoyage(acceptCargo(state, offer.id, vesselId, Math.min(offer.amountTons, VESSEL_TYPES.find((item) => item.id === state.vessels[0].typeId)!.capacityTons)), vesselId);
   const loadedCargo = state.vessels[0].activeCargo[0];
   assert.ok(loadedCargo);
-  const speed = VESSEL_TYPES.find((item) => item.id === state.vessels[0].typeId)!.speedKmh;
+  const speed = calculateVesselSpeedKmh(type, [loadedCargo], 1);
   assert.equal(state.vessels[0].voyageHoursRemaining, loadedCargo.distanceKm / speed);
   state = advanceTime(state, 6);
-  assert.equal(state.vessels[0].portId, 'rotterdam');
+  assert.equal(state.vessels[0].portId, offer.origin);
   assert.ok(state.vessels[0].voyageHoursRemaining !== null && state.vessels[0].voyageHoursRemaining > 0);
   state = advanceTime(state, state.vessels[0].voyageHoursRemaining!);
   assert.equal(state.vessels[0].portId, offer.destination);

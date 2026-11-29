@@ -4,6 +4,7 @@ import { Link } from 'expo-router';
 import { Button, Dialog, Portal, Text } from 'react-native-paper';
 import { PORTS, VESSEL_TYPES } from '../game/core/gameConstants';
 import type { PortId } from '../game/core/gameTypes';
+import { canVesselLoadCargo } from '../game/core/cargo/cargoQueries';
 import { useGameStore } from '../game/state/useGameStore';
 import { GameplayMap } from '../map/GameplayMap';
 import { CargoBoard } from './CargoBoard';
@@ -21,7 +22,7 @@ export default function CargoBoardScreen() {
   const [portFilter, setPortFilter] = useState<PortFilter>('current');
   const [destinationFilter, setDestinationFilter] = useState<PortId | 'all'>('all');
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
-  const availablePortIds = useMemo(() => new Set(vessels.filter((vessel) => vessel.voyageHoursRemaining === null && vessel.activeCargo.reduce((sum, cargo) => sum + cargo.amountTons, 0) < VESSEL_TYPES.find((type) => type.id === vessel.typeId)!.capacityTons).map((vessel) => vessel.portId)), [vessels]);
+  const availablePortIds = useMemo(() => new Set(vessels.filter((vessel) => canVesselLoadCargo(vessel, VESSEL_TYPES.find((type) => type.id === vessel.typeId)!.capacityTons)).map((vessel) => vessel.portId)), [vessels]);
   const visibleOffers = useMemo(() => {
     const destinationOffers = destinationFilter === 'all' ? offers : offers.filter((offer) => offer.destination === destinationFilter);
     if (portFilter === 'current') {

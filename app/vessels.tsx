@@ -1,18 +1,22 @@
 import { useMemo, useState } from 'react';
 import { PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, Dialog, Portal, Surface, Text } from 'react-native-paper';
-import { CARGO_TYPES, EXPIRED_CARGO_DISPOSAL_PENALTY_RATIO, PORTS, VESSEL_TYPES } from '../game/core/gameConstants';
+import { CARGO_TYPES, PORTS, VESSEL_TYPES } from '../game/core/gameConstants';
 import type { VesselTypeId } from '../game/core/gameTypes';
-import { calculateCargoDeliveryValue } from '../game/core/gameRules';
-import { calculateVesselFuelLitersPerKm, calculateVesselSpeedKmh, calculateVesselWeightTons, calculateVoyageDurationHours } from '../game/core/voyageCalculations';
-import { calculateFuelPricePerLiter, calculateRefuelCost } from '../game/core/fuelCalculations';
+import { calculateCargoDeliveryValue } from '../game/core/cargo/cargoOperations';
+import { calculateVesselFuelLitersPerKm, calculateVesselSpeedKmh, calculateVesselWeightTons, calculateVoyageDurationHours } from '../game/core/voyage/voyageCalculations';
+import { calculateFuelPricePerLiter, calculateRefuelCost } from '../game/core/fuel/fuelCalculations';
+import { calculateCargoWeightTons } from '../game/core/cargo/cargoQueries';
+import { calculateProjectedArrival, calculateRefuelLiters, calculateVoyageFuelRequired, calculateVoyageFuelShortfall, canAffordVessel, getDestinationCargoDeadline, isProjectedArrivalOnTime } from '../game/core/vessel/vesselQueries';
+import { calculateCargoDisposalPenalty } from '../game/core/cargo/cargoOperations';
+import { getGameDayNumber } from '../game/core/time/timeQueries';
 import { useGameStore } from '../game/state/useGameStore';
 import { formatDurationHours } from '../shared/durationFormat';
 import { formatEuro, formatNumber } from '../shared/numberFormat';
 
 const palette = { background: '#eef4f3', ink: '#142b35', muted: '#63777c', sea: '#0b7776', paleSea: '#dcefed', white: '#ffffff' };
 const money = (amount: number) => formatEuro(amount);
-const formatDay = (hours: number) => `Day ${formatNumber(Math.floor(hours / 24) + 1, { fractionDigits: 0 })}`;
+const formatDay = (hours: number) => `Day ${formatNumber(getGameDayNumber(hours), { fractionDigits: 0 })}`;
 const SPEED_PRESETS = [1, 20, 35, 50, 75, 100];
 const FUEL_PRESETS = [0, 25, 50, 75, 100];
 const percentagePosition = (value: number, minimum: number) => `${((value - minimum) / (100 - minimum)) * 100}%` as `${number}%`;
@@ -85,7 +89,7 @@ export default function VesselsScreen() {
   };
   const buySelectedVessel = () => {
     const type = VESSEL_TYPES.find((item) => item.id === selectedVesselTypeId);
-    if (!type || cash < type.price) return;
+    if (!type || !canAffordVessel(cash, type.price)) return;
     purchaseVessel(type.id);
     setPurchaseDialogVisible(false);
   };
@@ -130,7 +134,7 @@ export default function VesselsScreen() {
                 </View>
                 {sortedVesselTypes.map((type) => {
                   const selected = selectedVesselTypeId === type.id;
-                  return <Pressable key={type.id} accessibilityRole="radio" accessibilityState={{ selected, disabled: cash < type.price }} disabled={cash < type.price} onPress={() => setSelectedVesselTypeId(type.id)} style={[styles.purchaseTableRow, selected && styles.purchaseSelectedRow, cash < type.price && styles.purchaseDisabledRow]}>
+                  return <Pressable key={type.id} accessibilityRole="radio" accessibilityState={{ selected, disabled: !canAffordVessel(cash, type.price) }} disabled={!canAffordVessel(cash, type.price)} onPress={() => setSelectedVesselTypeId(type.id)} style={[styles.purchaseTableRow, selected && styles.purchaseSelectedRow, !canAffordVessel(cash, type.price) && styles.purchaseDisabledRow]}>
                     <Text style={[styles.purchaseCell, styles.vesselNameCell]}>{type.name}</Text>
                     <Text style={[styles.purchaseCell, styles.numericCell]}>{formatNumber(calculateVesselSpeedKmh(type, [], 1), { fractionDigits: 1 })} km/h</Text>
                     <Text style={[styles.purchaseCell, styles.numericCell]}>{formatNumber(type.capacityTons)} t</Text>
@@ -145,7 +149,7 @@ export default function VesselsScreen() {
           </Dialog.ScrollArea>
           <Dialog.Actions>
             <Button onPress={() => setPurchaseDialogVisible(false)}>Cancel</Button>
-            <Button mode="contained" buttonColor={palette.sea} textColor={palette.white} disabled={!homePort || !VESSEL_TYPES.some((type) => type.id === selectedVesselTypeId && cash >= type.price)} onPress={buySelectedVessel}>Buy vessel</Button>
+            <Button mode="contained" buttonColor={palette.sea} textColor={palette.white} disabled={!homePort || !VESSEL_TYPES.some((type) => type.id === selectedVesselTypeId && canAffordVessel(cash, type.price))} onPress={buySelectedVessel}>Buy vessel</Button>
           </Dialog.Actions>
         </Dialog>
       </Portal>
@@ -162,18 +166,16 @@ export default function VesselsScreen() {
         const speed = calculateVesselSpeedKmh(type, cargo, vessel.speedRatio);
         const fuelPerKm = calculateVesselFuelLitersPerKm(type, cargo, vessel.speedRatio);
         const fuelLevel = fuelLevels[vessel.id] ?? vessel.fuelLiters / type.fuelCapacityLiters * 100;
-        const targetFuelLiters = Math.round(type.fuelCapacityLiters * fuelLevel / 100);
-        const litresToBuy = Math.max(0, targetFuelLiters - vessel.fuelLiters);
-        const voyageFuelRequired = route ? route.distanceKm * fuelPerKm : null;
-        const fuelShortfall = voyageFuelRequired === null ? 0 : Math.max(0, voyageFuelRequired - vessel.fuelLiters);
+        const litresToBuy = calculateRefuelLiters(type.fuelCapacityLiters, vessel.fuelLiters, fuelLevel / 100);
+        const voyageFuelRequired = route ? calculateVoyageFuelRequired(route.distanceKm, fuelPerKm) : null;
+        const fuelShortfall = route ? calculateVoyageFuelShortfall(route.distanceKm, fuelPerKm, vessel.fuelLiters) : 0;
         const fuelNation = countryEconomy[port.country];
         const fuelPrice = calculateFuelPricePerLiter(vessel.portId, fuelNation);
         const refuelCost = calculateRefuelCost(vessel.portId, fuelNation, litresToBuy);
         const travelHours = vessel.voyageHoursRemaining ?? (route ? calculateVoyageDurationHours(route.distanceKm, speed) : null);
-        const routeCargo = cargo.filter((item) => item.destination === vessel.destination);
-        const deadline = routeCargo.length ? Math.min(...routeCargo.map((item) => item.deadlineAtHours)) : null;
-        const projectedArrival = travelHours === null ? null : elapsedGameHours + travelHours;
-        const projectedOnTime = deadline !== null && projectedArrival !== null && projectedArrival <= deadline;
+        const deadline = getDestinationCargoDeadline(cargo, vessel.destination);
+        const projectedArrival = calculateProjectedArrival(elapsedGameHours, travelHours);
+        const projectedOnTime = isProjectedArrivalOnTime(projectedArrival, deadline);
         const vesselIndex = vessels.filter((item) => item.typeId === vessel.typeId).findIndex((item) => item.id === vessel.id) + 1;
         return (
           <Card key={vessel.id} style={styles.card} mode="contained"><Card.Content>
@@ -223,14 +225,14 @@ export default function VesselsScreen() {
             <View style={styles.cargoPanel}>
               <Text style={styles.label}>CURRENT CARGO</Text>
               <Text style={styles.meta}>Total weight: {formatNumber(calculateVesselWeightTons(type, cargo))} t (hull {formatNumber(type.weightTons)} t)</Text>
-              <Text style={styles.meta}>{formatNumber(cargo.reduce((sum, item) => sum + item.amountTons, 0))} / {formatNumber(type.capacityTons)} t aboard</Text>
+              <Text style={styles.meta}>{formatNumber(calculateCargoWeightTons(cargo))} / {formatNumber(type.capacityTons)} t aboard</Text>
               {cargo.length === 0 && <Text style={styles.value}>Empty hold</Text>}
               {cargo.map((item) => <View key={item.id} style={styles.cargoPanel}>
                 <Text style={styles.value}>{CARGO_TYPES.find((entry) => entry.id === item.cargoType)?.name} - {formatNumber(item.amountTons)} t</Text>
                 <Text style={styles.meta}>To {PORTS.find((entry) => entry.id === item.destination)?.city} - Due {formatDay(item.deadlineAtHours)} - Value {money(calculateCargoDeliveryValue(item, elapsedGameHours))}</Text>
                 {calculateCargoDeliveryValue(item, elapsedGameHours) === 0 && vessel.voyageHoursRemaining === null && <>
                   {vessel.portId === item.destination && <Button mode="outlined" style={styles.button} onPress={() => deliverExpiredCargo(vessel.id, item.id)}>Deliver for EUR 0</Button>}
-                  <Button mode="outlined" textColor="#a33f32" style={styles.button} onPress={() => dumpExpiredCargo(vessel.id, item.id)}>Dump cargo ({money(Math.round(item.payout * EXPIRED_CARGO_DISPOSAL_PENALTY_RATIO))} penalty)</Button>
+                  <Button mode="outlined" textColor="#a33f32" style={styles.button} onPress={() => dumpExpiredCargo(vessel.id, item.id)}>Dump cargo ({money(calculateCargoDisposalPenalty(item))} penalty)</Button>
                 </>}
               </View>)}
             </View>

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Avatar, Icon, Menu, Snackbar, Text } from 'react-native-paper';
 import { useGameStore } from '../game/state/useGameStore';
+import { getGameClockParts } from '../game/core/time/timeQueries';
 import { formatEuro, formatNumber } from '../shared/numberFormat';
 import { isAdminDashboardAvailable } from './adminAccess';
 
@@ -12,10 +13,10 @@ type TopBarProps = {
 };
 
 function formatGameClock(hours: number): string {
-  const day = Math.floor(hours / 24) + 1;
-  const hour = Math.floor(hours % 24).toString().padStart(2, '0');
-  const minute = Math.floor((hours % 1) * 60).toString().padStart(2, '0');
-  return `DAY ${formatNumber(day, { fractionDigits: 0 })} · ${hour}:${minute}`;
+  const clock = getGameClockParts(hours);
+  const hour = clock.hour.toString().padStart(2, '0');
+  const minute = clock.minute.toString().padStart(2, '0');
+  return `DAY ${formatNumber(clock.day, { fractionDigits: 0 })} · ${hour}:${minute}`;
 }
 
 export function TopBar({ cash, elapsedGameHours }: TopBarProps) {

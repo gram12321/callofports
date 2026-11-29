@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SegmentedButtons, Surface, Text } from 'react-native-paper';
-import { GAME_DAYS_PER_MONTH, GAME_DAYS_PER_YEAR, GAME_HOURS_PER_DAY } from '../game/core/gameConstants';
-import { calculateFinanceSummary, type FinancePeriod } from '../game/core/financeCalculations';
+import { calculateFinanceSummary, type FinancePeriod } from '../game/core/finance/financeCalculations';
+import { calculateCompanyEquity } from '../game/core/finance/financeQueries';
+import { getFinancePeriodNumber, getGameCalendarDate } from '../game/core/time/timeQueries';
 import type { FinanceTransaction } from '../game/core/gameTypes';
 import { useGameStore } from '../game/state/useGameStore';
 import { formatEuro, formatNumber } from '../shared/numberFormat';
@@ -13,18 +14,13 @@ const palette = { background: '#eef4f3', ink: '#142b35', muted: '#63777c', sea: 
 
 function periodLabel(hours: number, period: Period): string {
   if (period === 'all') return 'All time';
-  const days = period === 'week' ? 7 : period === 'month' ? GAME_DAYS_PER_MONTH : GAME_DAYS_PER_YEAR;
-  const index = Math.floor(hours / (days * GAME_HOURS_PER_DAY)) + 1;
+  const index = getFinancePeriodNumber(hours, period);
   return `${period === 'week' ? 'Week' : period === 'month' ? 'Month' : 'Year'} ${formatNumber(index, { fractionDigits: 0 })}`;
 }
 
 function transactionTime(hours: number): string {
-  const day = Math.floor(hours / GAME_HOURS_PER_DAY) + 1;
-  const year = Math.floor((day - 1) / GAME_DAYS_PER_YEAR) + 1;
-  const dayOfYear = (day - 1) % GAME_DAYS_PER_YEAR;
-  const month = Math.floor(dayOfYear / GAME_DAYS_PER_MONTH) + 1;
-  const dayOfMonth = dayOfYear % GAME_DAYS_PER_MONTH + 1;
-  return `Y${year} · M${month} · D${dayOfMonth}`;
+  const { year, month, day } = getGameCalendarDate(hours);
+  return `Y${year} · M${month} · D${day}`;
 }
 
 function Row({ label, value, strong = false }: { label: string; value: number; strong?: boolean }) {
@@ -51,7 +47,7 @@ export default function FinanceScreen() {
     () => calculateFinanceSummary(vessels, transactions, elapsedHours, period),
     [vessels, transactions, elapsedHours, period],
   );
-  const equity = cash + fleetValue;
+  const equity = calculateCompanyEquity(cash, fleetValue);
 
   return <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
     <Text style={styles.title}>Company finances</Text>

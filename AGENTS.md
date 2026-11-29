@@ -32,6 +32,7 @@ Follow with a concise plan, the skills and tools you expect to use, and whether 
 - Callofports is a local-first, single-player, mobile-first Android ship transport economy game.
 - The approved stack is Expo, React Native, TypeScript, Expo Router, React Native Paper, Zustand, and Expo SQLite.
 - Keep React Native UI, pure domain logic, Zustand state, and Expo SQLite adapters separate.
+- Follow the strict file responsibilities in [design.md](docs/WorkingDocs/design.md#code-ownership-boundaries): UI does not implement business logic; domain operations do not access persistence; `*Rules.ts`, `*Constants.ts`, and `*Types.ts` do not contain executable business logic, UI, or persistence.
 - Keep domain rules and formulas deterministic, typed, named, and testable outside UI components.
 - As code is organized, put code-owned domain catalogues, balance values, and deterministic game configuration in that domain's named `*Constants.ts` module. Keep technical implementation details, such as numerical tolerances and SQLite identifiers, local to their owning module.
 - As public module surfaces are established, use `game/core/index.ts`, `game/index.ts`, and `ui/index.ts` as public barrel surfaces. Prefer wildcard re-exports there; keep internal leaf imports when a barrel would create a dependency cycle.

@@ -1,6 +1,6 @@
-import { GAME_DAYS_PER_MONTH, GAME_DAYS_PER_YEAR, GAME_HOURS_PER_DAY, VESSEL_TYPES } from './gameConstants';
-import { calculateVesselValue } from './gameRules';
-import type { FinanceTransaction, Vessel } from './gameTypes';
+import { GAME_DAYS_PER_MONTH, GAME_DAYS_PER_YEAR, GAME_HOURS_PER_DAY, VESSEL_TYPES } from '../gameConstants';
+import { calculateVesselValue } from '../vessel/vesselOperations';
+import type { FinanceTransaction, Vessel } from '../gameTypes';
 
 export type FinancePeriod = 'week' | 'month' | 'year' | 'all';
 

@@ -1,8 +1,9 @@
 import { Platform } from 'react-native';
-import { CARGO_TYPES, PORTS, VESSEL_TYPES } from '../core/gameConstants';
-import type { GameState } from '../core/gameTypes';
+import { CARGO_TYPES, PORTS, VESSEL_MAX_SPEED_RATIO, VESSEL_MIN_SPEED_RATIO, VESSEL_TYPES } from '../core/gameConstants';
+import { calculateAvailableCargoCapacity } from '../core/cargo/cargoQueries';
+import type { GameState, RouteCatalog } from '../core/gameTypes';
 
-type GameSave = Omit<GameState, 'routes'>;
+type GameSave = Omit<GameState, 'routes' | 'notice'> & { notice: string };
 
 const WEB_SAVE_KEY = 'callofports.save';
 const DATABASE_NAME = 'callofports.db';
@@ -24,7 +25,7 @@ function isVessel(value: unknown): boolean {
   const vessel = value as Partial<GameState['vessels'][number]>;
   const type = VESSEL_TYPES.find((item) => item.id === vessel.typeId);
   return !!type && typeof vessel.fuelLiters === 'number' && Number.isFinite(vessel.fuelLiters) && vessel.fuelLiters >= 0 && vessel.fuelLiters <= type.fuelCapacityLiters
-    && typeof vessel.speedRatio === 'number' && Number.isFinite(vessel.speedRatio) && vessel.speedRatio >= 0.01 && vessel.speedRatio <= 1
+    && typeof vessel.speedRatio === 'number' && Number.isFinite(vessel.speedRatio) && vessel.speedRatio >= VESSEL_MIN_SPEED_RATIO && vessel.speedRatio <= VESSEL_MAX_SPEED_RATIO
     && (vessel.voyageDistanceRemainingKm === null || (typeof vessel.voyageDistanceRemainingKm === 'number' && Number.isFinite(vessel.voyageDistanceRemainingKm) && vessel.voyageDistanceRemainingKm >= 0))
     && (vessel.voyageHoursRemaining === null) === (vessel.voyageDistanceRemainingKm === null)
     && (vessel.maydayDiversion === null || (!!vessel.maydayDiversion && typeof vessel.maydayDiversion === 'object' && PORTS.some((port) => port.id === vessel.maydayDiversion?.portId) && typeof vessel.maydayDiversion.distanceKm === 'number' && Number.isFinite(vessel.maydayDiversion.distanceKm) && vessel.maydayDiversion.distanceKm >= 0 && Number.isFinite(vessel.maydayDiversion.startPoint?.lat) && Number.isFinite(vessel.maydayDiversion.startPoint?.lon)))
@@ -33,7 +34,7 @@ function isVessel(value: unknown): boolean {
     && typeof vessel.purchasedAtHours === 'number' && Number.isFinite(vessel.purchasedAtHours)
     && PORTS.some((port) => port.id === vessel.portId)
     && Array.isArray(vessel.activeCargo) && vessel.activeCargo.every(isCargoOffer)
-    && vessel.activeCargo.reduce((sum, cargo) => sum + cargo.amountTons, 0) <= type.capacityTons
+    && calculateAvailableCargoCapacity(type.capacityTons, vessel.activeCargo) >= 0
     && (vessel.destination === null || PORTS.some((port) => port.id === vessel.destination))
     && (vessel.voyageHoursRemaining === null || (typeof vessel.voyageHoursRemaining === 'number' && Number.isFinite(vessel.voyageHoursRemaining)))
     && (vessel.voyageHoursRemaining === null || vessel.destination !== null);
@@ -128,17 +129,29 @@ async function getDatabase() {
   return database;
 }
 
-export async function loadGameSave(): Promise<GameSave | null> {
+function validateSavedRoutes(save: GameSave, routes: RouteCatalog): void {
+  const cargos = [...save.offers, ...save.vessels.flatMap((vessel) => vessel.activeCargo)];
+  if (cargos.some((cargo) => {
+    const route = routes[`${cargo.origin}:${cargo.destination}`];
+    return !route || Math.abs(route.distanceKm - cargo.distanceKm) > 0.001;
+  })) throw new Error('Saved game routes are incompatible with the current game. Reset the save to start fresh.');
+}
+
+export async function loadGameSave(routes: RouteCatalog): Promise<GameSave | null> {
   if (Platform.OS === 'web') {
     const raw = globalThis.localStorage?.getItem(WEB_SAVE_KEY);
     if (raw == null) return null;
-    return readSave(raw);
+    const save = readSave(raw);
+    validateSavedRoutes(save, routes);
+    return save;
   }
 
   const database = await getDatabase();
   const row = await database.getFirstAsync<{ payload: string }>(`SELECT payload FROM ${TABLE_NAME} WHERE id = 1`);
   if (!row) return null;
-  return readSave(row.payload);
+  const save = readSave(row.payload);
+  validateSavedRoutes(save, routes);
+  return save;
 }
 
 export async function saveGame(state: GameSave): Promise<void> {

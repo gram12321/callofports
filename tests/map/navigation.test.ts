@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MAP_PLACES } from '../map/mapConstants';
-import { distanceKm, findWaterRoute, GRID_WIDTH, isLand } from '../game/navigation/navigation';
+import { MAP_PLACES } from '../../map/mapConstants';
+import { distanceKm, findWaterRoute, GRID_WIDTH, isLand } from '../../game/navigation/navigation';
 
 const place = (id: string) => MAP_PLACES.find((item) => item.id === id)!;
 const landAt = (lat: number, lon: number) => isLand(Math.floor((90 - lat) * 4) * GRID_WIDTH + Math.floor((lon + 180) * 4));
