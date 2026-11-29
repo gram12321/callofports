@@ -13,6 +13,11 @@ export const VESSEL_MIN_SPEED_FUEL_MULTIPLIER = 0.5;
 export const VESSEL_REFERENCE_WEIGHT_TONS = 1_000;
 export const VESSEL_WEIGHT_FUEL_EXPONENT = 2 / 3;
 export const VESSEL_WEIGHT_SPEED_EXPONENT = 1 / 3;
+export const FUEL_BASE_PRICE_PER_LITER = 0.5;
+export const FUEL_PRICE_WEALTH_OFFSET = 0.75;
+export const FUEL_PORT_PRICE_VARIATION = 0.2;
+export const NET_EXPORTER_FUEL_DISCOUNT = 0.15;
+export const NET_EXPORTER_DISCOUNT_VARIATION = 0.25;
 export const MAYDAY_RECOVERY_COST_PER_KM = 10;
 export const MAYDAY_RECOVERY_SPEED_KMH = 5;
 export const EXPIRED_CARGO_DISPOSAL_PENALTY_RATIO = 0.1;
@@ -29,6 +34,8 @@ export const OFFER_MAX_URGENCY_MULTIPLIER = 1.5;
 export const DISTANCE_PAYOUT_RATE = 30;
 export const OFFER_DISTANCE_MEDIAN_KM = 5_500;
 export const OFFER_DISTANCE_LOG_SIGMA = 0.474;
+// Discount-eligible net exporters for game balance; the US is deliberately excluded.
+export const NET_EXPORTING_NATIONS = ['Canada', 'Brazil', 'United Arab Emirates', 'Nigeria', 'Russia'] as const;
 export const VESSEL_TYPES = [
   { id: 'coastal-trader', name: 'Coastal Trader', price: 25_000, usefulLifeHours: VESSEL_USEFUL_LIFE_HOURS, weightTons: 1_000, speedKmh: 22, capacityTons: 2_000, fuelCapacityLiters: 30_000, fuelLitersPerKm: 1, color: 0xfff4d5 },
   { id: 'express-freighter', name: 'Express Freighter', price: 60_000, usefulLifeHours: VESSEL_USEFUL_LIFE_HOURS, weightTons: 1_200, speedKmh: 30, capacityTons: 1_500, fuelCapacityLiters: 45_000, fuelLitersPerKm: 1.5, color: 0x68d9ef },

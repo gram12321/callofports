@@ -15,7 +15,7 @@ type GameStore = GameState & {
   takeCargo: (offerId: string, vesselId: string, amountTons: number) => void;
   setDestination: (vesselId: string, destination: PortId) => void;
   depart: (vesselId: string) => void;
-  refuel: (vesselId: string) => void;
+  refuel: (vesselId: string, targetRatio: number) => void;
   deliverExpiredCargo: (vesselId: string, cargoId: string) => void;
   dumpExpiredCargo: (vesselId: string, cargoId: string) => void;
   setVesselSpeed: (vesselId: string, speedRatio: number) => void;
@@ -54,7 +54,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   completeWelcome: (companyName, homePort) => set((state) => ({ ...setHomePort(state, homePort), companyName: companyName.trim().slice(0, 40), hasCompletedWelcome: true, notice: 'Your company is ready to set sail.' })),
   takeCargo: (offerId, vesselId, amountTons) => set((state) => acceptCargo(state, offerId, vesselId, amountTons)),
   setDestination: (vesselId, destination) => set((state) => setVesselDestination(state, vesselId, destination)),
-  refuel: (vesselId) => set((state) => refuelVessel(state, vesselId)),
+  refuel: (vesselId, targetRatio) => set((state) => refuelVessel(state, vesselId, targetRatio)),
   deliverExpiredCargo: (vesselId, cargoId) => set((state) => deliverExpiredCargo(state, vesselId, cargoId)),
   dumpExpiredCargo: (vesselId, cargoId) => set((state) => dumpExpiredCargo(state, vesselId, cargoId)),
   setVesselSpeed: (vesselId, speedRatio) => set((state) => setVesselSpeed(state, vesselId, speedRatio)),

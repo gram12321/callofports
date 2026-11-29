@@ -18,9 +18,9 @@ test('fuel is consumed on departure and refilled only in port', () => {
   state = acceptCargo(state, cargo.id, state.vessels[0].id, cargo.amountTons);
   state = startVoyage(state, state.vessels[0].id);
   assert.equal(state.vessels[0].fuelLiters, 29000);
-  assert.equal(refuelVessel(state, state.vessels[0].id).vessels[0].fuelLiters, 29000);
+  assert.equal(refuelVessel(state, state.vessels[0].id, 1).vessels[0].fuelLiters, 29000);
   state = { ...state, vessels: [{ ...state.vessels[0], voyageHoursRemaining: null }] };
-  assert.equal(refuelVessel(state, state.vessels[0].id).vessels[0].fuelLiters, 30000);
+  assert.equal(refuelVessel(state, state.vessels[0].id, 1).vessels[0].fuelLiters, 30000);
 });
 
 test('insufficient fuel blocks departure and routes beyond tank range cannot be loaded', () => {

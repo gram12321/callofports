@@ -43,10 +43,10 @@ export function TopBar({ cash, elapsedGameHours }: TopBarProps) {
         </Menu>
         {width >= 600 && <View style={styles.brand}><Icon source="anchor" size={20} color="#0b7776" /><Text style={styles.brandText}>CALL OF PORTS</Text></View>}
         <View style={styles.stats}>
-          <View style={styles.badge}>
+          <Pressable style={styles.badge} accessibilityRole="button" accessibilityLabel={`Open Finance. Balance ${formatEuro(cash)}`} onPress={() => router.push('/finance')}>
             <Text style={styles.caption}>CASH</Text>
             <Text style={styles.value} numberOfLines={1}>{formatEuro(cash)}</Text>
-          </View>
+          </Pressable>
           <View style={styles.badge}>
             <Text style={styles.caption}>SIM TIME</Text>
             <Text style={styles.timeValue} numberOfLines={1}>{formatGameClock(elapsedGameHours)}</Text>

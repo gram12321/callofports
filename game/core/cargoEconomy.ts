@@ -16,6 +16,7 @@ import {
   OFFER_DISTANCE_MEDIAN_KM,
   OFFER_VARIATION_MAX,
   OFFER_VARIATION_MIN,
+  NET_EXPORTING_NATIONS,
   PORTS,
 } from './gameConstants';
 import type { CargoOffer, CountryEconomy, GameState, PortEconomy, PortId } from './gameTypes';
@@ -36,6 +37,7 @@ export function initialPortEconomy(): Record<PortId, PortEconomy> {
 export function initialCountryEconomy(): Record<string, CountryEconomy> {
   return Object.fromEntries([...new Set(PORTS.map((port) => port.country))].map((country) => [country, {
     ...INITIAL_COUNTRY_ECONOMY[country],
+    netExporter: NET_EXPORTING_NATIONS.includes(country as (typeof NET_EXPORTING_NATIONS)[number]),
     goodsRatios: { ...INITIAL_COUNTRY_ECONOMY[country].goodsRatios } as CountryEconomy['goodsRatios'],
   }]));
 }

@@ -1,8 +1,9 @@
 import { CARGO_TYPES, EXPIRED_CARGO_DISPOSAL_PENALTY_RATIO, INITIAL_RANDOM_SEED, MAYDAY_RECOVERY_COST_PER_KM, MAYDAY_RECOVERY_SPEED_KMH, PARTIAL_LOAD_PAYOUT_PENALTY, PORTS, STARTING_CASH, VESSEL_TYPES } from './gameConstants';
 import { createOffers, initialCountryEconomy, initialOfferCounts, initialOfferSchedule, initialPortEconomy, advanceOfferMarket, rescheduleOffers } from './cargoEconomy';
 import { calculateVesselFuelLitersPerKm, calculateVesselSpeedKmh, calculateVoyageDurationHours } from './voyageCalculations';
+import { calculateRefuelCost } from './fuelCalculations';
 import { formatDurationHours } from '../../shared/durationFormat';
-import { formatEuro } from '../../shared/numberFormat';
+import { formatEuro, formatNumber } from '../../shared/numberFormat';
 import type { CargoOffer, CountryEconomy, GameState, PortEconomy, PortId, RouteCatalog, Vessel, VesselTypeId } from './gameTypes';
 
 export function createNewGame(routes: RouteCatalog): GameState {
@@ -139,12 +140,26 @@ export function setVesselSpeed(state: GameState, vesselId: string, speedRatio: n
   };
 }
 
-export function refuelVessel(state: GameState, vesselId: string): GameState {
+export function refuelVessel(state: GameState, vesselId: string, targetRatio: number): GameState {
   const vessel = state.vessels.find((candidate) => candidate.id === vesselId);
   if (!vessel || vessel.voyageHoursRemaining !== null) return { ...state, notice: 'Refuelling is only available in port.' };
   const type = VESSEL_TYPES.find((candidate) => candidate.id === vessel.typeId)!;
-  if (vessel.fuelLiters >= type.fuelCapacityLiters) return { ...state, notice: 'Fuel tank is already full.' };
-  return { ...state, vessels: state.vessels.map((candidate) => candidate.id === vesselId ? { ...candidate, fuelLiters: type.fuelCapacityLiters } : candidate), notice: `${type.name} refuelled.` };
+  if (!Number.isFinite(targetRatio)) return state;
+  const targetFuelLiters = Math.round(type.fuelCapacityLiters * Math.max(0.01, Math.min(1, targetRatio)));
+  const litresAdded = Math.max(0, targetFuelLiters - vessel.fuelLiters);
+  if (litresAdded === 0) return { ...state, notice: `${type.name} already has at least that much fuel.` };
+  const nation = state.countryEconomy[PORTS.find((port) => port.id === vessel.portId)!.country];
+  const cost = calculateRefuelCost(vessel.portId, nation, litresAdded);
+  if (cost > state.cash) return { ...state, notice: `Not enough cash to refuel. This purchase costs ${formatEuro(cost)}.` };
+  const cash = state.cash - cost;
+  const port = PORTS.find((candidate) => candidate.id === vessel.portId)!;
+  return {
+    ...state,
+    cash,
+    financeTransactions: [...state.financeTransactions, { id: `finance-${state.financeTransactions.length + 1}`, elapsedGameHours: state.elapsedGameHours, description: `Fuel purchase in ${port.city}`, amount: -cost, category: 'expense', cashAfter: cash }],
+    vessels: state.vessels.map((candidate) => candidate.id === vesselId ? { ...candidate, fuelLiters: targetFuelLiters } : candidate),
+    notice: `${type.name} refuelled with ${formatNumber(litresAdded)} L for ${formatEuro(cost)}.`,
+  };
 }
 
 export function calculateCargoDeliveryValue(cargo: CargoOffer, elapsedGameHours: number): number {

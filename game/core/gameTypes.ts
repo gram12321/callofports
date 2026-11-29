@@ -20,7 +20,7 @@ export type CargoOffer = {
 };
 
 export type PortEconomy = { size: number; incomingRatio: number; goodsRatios: Record<CargoTypeId, number> };
-export type CountryEconomy = { wealth: number; goodsRatios: Record<CargoTypeId, number> };
+export type CountryEconomy = { wealth: number; netExporter: boolean; goodsRatios: Record<CargoTypeId, number> };
 
 export type RouteCatalog = Record<string, WaterRoute>;
 

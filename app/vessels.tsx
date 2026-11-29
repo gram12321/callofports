@@ -5,6 +5,7 @@ import { CARGO_TYPES, EXPIRED_CARGO_DISPOSAL_PENALTY_RATIO, PORTS, VESSEL_TYPES 
 import type { VesselTypeId } from '../game/core/gameTypes';
 import { calculateCargoDeliveryValue } from '../game/core/gameRules';
 import { calculateVesselFuelLitersPerKm, calculateVesselSpeedKmh, calculateVesselWeightTons, calculateVoyageDurationHours } from '../game/core/voyageCalculations';
+import { calculateFuelPricePerLiter, calculateRefuelCost } from '../game/core/fuelCalculations';
 import { useGameStore } from '../game/state/useGameStore';
 import { formatDurationHours } from '../shared/durationFormat';
 import { formatEuro, formatNumber } from '../shared/numberFormat';
@@ -13,12 +14,13 @@ const palette = { background: '#eef4f3', ink: '#142b35', muted: '#63777c', sea: 
 const money = (amount: number) => formatEuro(amount);
 const formatDay = (hours: number) => `Day ${formatNumber(Math.floor(hours / 24) + 1, { fractionDigits: 0 })}`;
 const SPEED_PRESETS = [1, 20, 35, 50, 75, 100];
-const speedPosition = (speed: number) => `${((speed - 1) / 99) * 100}%` as `${number}%`;
+const FUEL_PRESETS = [0, 25, 50, 75, 100];
+const percentagePosition = (value: number, minimum: number) => `${((value - minimum) / (100 - minimum)) * 100}%` as `${number}%`;
 
-function SpeedSlider({ value, disabled, onChange }: { value: number; disabled: boolean; onChange: (value: number) => void }) {
+function PercentageSlider({ value, disabled, label, presets, minimum, onChange }: { value: number; disabled: boolean; label: string; presets: number[]; minimum: number; onChange: (value: number) => void }) {
   const [width, setWidth] = useState(0);
   const updateFromX = (x: number) => {
-    if (width > 0) onChange(Math.max(1, Math.min(100, Math.round((x / width) * 99) + 1)));
+    if (width > 0) onChange(Math.max(minimum, Math.min(100, Math.round((x / width) * (100 - minimum)) + minimum)));
   };
   const responder = useMemo(() => PanResponder.create({
     onStartShouldSetPanResponder: () => !disabled,
@@ -28,31 +30,32 @@ function SpeedSlider({ value, disabled, onChange }: { value: number; disabled: b
   // updateFromX reads the latest measured width and callback through render closure.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [disabled, width, onChange]);
-  const position = `${((value - 1) / 99) * 100}%` as `${number}%`;
+  const position = percentagePosition(value, minimum);
 
   return <>
     <View
       accessible
       accessibilityRole="adjustable"
-      accessibilityLabel="Vessel speed"
-      accessibilityValue={{ min: 1, max: 100, now: value, text: `${value}%` }}
+      accessibilityLabel={label}
+      accessibilityValue={{ min: minimum, max: 100, now: value, text: `${formatNumber(value, { fractionDigits: 1 })}%` }}
       onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       style={[styles.sliderHitArea, disabled && styles.sliderDisabled]}
       {...responder.panHandlers}
     >
       <View style={styles.sliderRail} />
       <View style={[styles.sliderFill, { width: position }]} />
-      {SPEED_PRESETS.map((preset) => <View key={preset} pointerEvents="none" style={[styles.sliderTick, { left: speedPosition(preset) }]} />)}
+      {presets.map((preset) => <View key={preset} pointerEvents="none" style={[styles.sliderTick, { left: percentagePosition(preset, minimum) }]} />)}
       <View pointerEvents="none" style={[styles.sliderThumb, { left: position }]} />
     </View>
     <View style={styles.speedPresets}>
-      {SPEED_PRESETS.map((preset) => <Pressable key={preset} accessibilityRole="button" accessibilityLabel={`Set speed to ${preset}%`} accessibilityState={{ selected: value === preset }} disabled={disabled} onPress={() => onChange(preset)} style={[styles.speedPreset, { left: speedPosition(preset) }, value === preset && styles.speedPresetSelected]}><Text style={[styles.speedPresetText, value === preset && styles.speedPresetTextSelected]}>{preset}%</Text></Pressable>)}
+      {presets.map((preset) => <Pressable key={preset} accessibilityRole="button" accessibilityLabel={`Set ${label.toLocaleLowerCase()} to ${preset}%`} accessibilityState={{ selected: value === preset }} disabled={disabled} onPress={() => onChange(preset)} style={[styles.speedPreset, { left: percentagePosition(preset, minimum) }, value === preset && styles.speedPresetSelected]}><Text style={[styles.speedPresetText, value === preset && styles.speedPresetTextSelected]}>{preset}%</Text></Pressable>)}
     </View>
   </>;
 }
 
 export default function VesselsScreen() {
   const cash = useGameStore((state) => state.cash);
+  const countryEconomy = useGameStore((state) => state.countryEconomy);
   const homePort = useGameStore((state) => state.homePort);
   const vessels = useGameStore((state) => state.vessels);
   const routes = useGameStore((state) => state.routes);
@@ -69,6 +72,7 @@ export default function VesselsScreen() {
   const [selectedVesselTypeId, setSelectedVesselTypeId] = useState<VesselTypeId>(VESSEL_TYPES[0].id);
   const [sortField, setSortField] = useState<'name' | 'speed' | 'capacity' | 'price'>('name');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
+  const [fuelLevels, setFuelLevels] = useState<Record<string, number>>({});
   const sortedVesselTypes = [...VESSEL_TYPES].sort((left, right) => {
     const leftValue = sortField === 'name' ? left.name : sortField === 'speed' ? calculateVesselSpeedKmh(left, [], 1) : left[sortField === 'capacity' ? 'capacityTons' : 'price'];
     const rightValue = sortField === 'name' ? right.name : sortField === 'speed' ? calculateVesselSpeedKmh(right, [], 1) : right[sortField === 'capacity' ? 'capacityTons' : 'price'];
@@ -157,6 +161,14 @@ export default function VesselsScreen() {
         const route = vessel.destination ? routes[`${vessel.portId}:${vessel.destination}`] : undefined;
         const speed = calculateVesselSpeedKmh(type, cargo, vessel.speedRatio);
         const fuelPerKm = calculateVesselFuelLitersPerKm(type, cargo, vessel.speedRatio);
+        const fuelLevel = fuelLevels[vessel.id] ?? vessel.fuelLiters / type.fuelCapacityLiters * 100;
+        const targetFuelLiters = Math.round(type.fuelCapacityLiters * fuelLevel / 100);
+        const litresToBuy = Math.max(0, targetFuelLiters - vessel.fuelLiters);
+        const voyageFuelRequired = route ? route.distanceKm * fuelPerKm : null;
+        const fuelShortfall = voyageFuelRequired === null ? 0 : Math.max(0, voyageFuelRequired - vessel.fuelLiters);
+        const fuelNation = countryEconomy[port.country];
+        const fuelPrice = calculateFuelPricePerLiter(vessel.portId, fuelNation);
+        const refuelCost = calculateRefuelCost(vessel.portId, fuelNation, litresToBuy);
         const travelHours = vessel.voyageHoursRemaining ?? (route ? calculateVoyageDurationHours(route.distanceKm, speed) : null);
         const routeCargo = cargo.filter((item) => item.destination === vessel.destination);
         const deadline = routeCargo.length ? Math.min(...routeCargo.map((item) => item.deadlineAtHours)) : null;
@@ -192,14 +204,21 @@ export default function VesselsScreen() {
             <View style={styles.cargoPanel}>
               <Text style={styles.label}>SPEED SETTING</Text>
               <View style={styles.speedSliderHeading}><Text style={styles.speedPercent}>{Math.round(vessel.speedRatio * 100)}%</Text><Text style={styles.meta}>{formatNumber(speed, { fractionDigits: 1 })} km/h</Text></View>
-              <SpeedSlider value={Math.round(vessel.speedRatio * 100)} disabled={!!vessel.maydayDiversion} onChange={(speed) => setVesselSpeed(vessel.id, speed / 100)} />
+              <PercentageSlider value={Math.round(vessel.speedRatio * 100)} disabled={!!vessel.maydayDiversion} label="Vessel speed" presets={SPEED_PRESETS} minimum={1} onChange={(speed) => setVesselSpeed(vessel.id, speed / 100)} />
               <Text style={styles.meta}>Fuel use: {formatNumber(fuelPerKm, { fractionDigits: 2 })} L/km.</Text>
             </View>
             <View style={styles.cargoPanel}>
               <Text style={styles.label}>FUEL</Text>
               <Text style={styles.value}>{formatNumber(vessel.fuelLiters, { fractionDigits: 1 })} / {formatNumber(type.fuelCapacityLiters)} L</Text>
-              {route && vessel.voyageHoursRemaining === null && <Text style={styles.meta}>Voyage requires {formatNumber(route.distanceKm * fuelPerKm, { fractionDigits: 1 })} L</Text>}
-              {vessel.voyageHoursRemaining === null && <Button mode="outlined" style={styles.button} disabled={vessel.fuelLiters >= type.fuelCapacityLiters} onPress={() => refuel(vessel.id)}>Refill fuel - Free</Button>}
+              <Text style={styles.meta}>Price in {port.city}: {formatEuro(fuelPrice)}/L{fuelNation.netExporter ? ' · Net exporter discount' : ''}</Text>
+              <Text style={styles.label}>FILL TANK TO {formatNumber(fuelLevel, { fractionDigits: 1 })}%</Text>
+              <PercentageSlider value={fuelLevel} disabled={vessel.voyageHoursRemaining !== null} label="Fuel tank target" presets={FUEL_PRESETS} minimum={0} onChange={(level) => setFuelLevels((current) => ({ ...current, [vessel.id]: level }))} />
+              <Text style={styles.meta}>{formatNumber(litresToBuy)} L · Total {formatEuro(refuelCost)}</Text>
+              {route && vessel.voyageHoursRemaining === null && <>
+                <Text style={[styles.meta, fuelShortfall > 0 && styles.fuelWarning]}>Voyage requires {formatNumber(voyageFuelRequired!, { fractionDigits: 1 })} L · {formatNumber(vessel.fuelLiters, { fractionDigits: 1 })} L available</Text>
+                {fuelShortfall > 0 && <Text accessibilityRole="alert" style={styles.fuelWarning}>Not enough fuel to depart · short by {formatNumber(fuelShortfall, { fractionDigits: 1 })} L</Text>}
+              </>}
+              {vessel.voyageHoursRemaining === null && <Button mode="outlined" style={styles.button} disabled={litresToBuy <= 0 || refuelCost > cash} onPress={() => { refuel(vessel.id, fuelLevel / 100); setFuelLevels((current) => { const next = { ...current }; delete next[vessel.id]; return next; }); }}>{refuelCost > cash ? 'Not enough cash' : `Buy ${formatNumber(litresToBuy)} L · ${formatEuro(refuelCost)}`}</Button>}
             </View>
             <View style={styles.cargoPanel}>
               <Text style={styles.label}>CURRENT CARGO</Text>
@@ -226,7 +245,7 @@ export default function VesselsScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: palette.background }, content: { paddingHorizontal: 20, paddingTop: 24, paddingBottom: 34, maxWidth: 620, width: '100%', alignSelf: 'center' },
   heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }, title: { color: palette.ink, fontSize: 22, fontWeight: '800' }, subtitle: { color: palette.muted, fontSize: 12, marginTop: 3 }, count: { color: palette.sea, fontSize: 9, fontWeight: '800', letterSpacing: 1 },
-  card: { backgroundColor: palette.white, borderRadius: 14, marginBottom: 10 }, label: { color: palette.muted, fontSize: 8, fontWeight: '800', letterSpacing: 1 }, homePortButton: { alignSelf: 'flex-start', marginTop: 10 }, sectionTitle: { color: palette.ink, fontSize: 16, fontWeight: '800', marginTop: 14, marginBottom: 10 }, purchaseHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, purchaseButton: { borderRadius: 9, marginTop: 4 }, purchaseOptions: { maxHeight: 300, paddingHorizontal: 0 }, purchaseTableHeader: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#d6e3e0' }, purchaseTableRow: { flexDirection: 'row', alignItems: 'center', minHeight: 50, borderBottomWidth: 1, borderBottomColor: '#e8efed' }, purchaseSelectedRow: { backgroundColor: '#edf1f2', borderLeftWidth: 3, borderLeftColor: '#62747a' }, purchaseDisabledRow: { opacity: 0.65 }, purchaseCell: { paddingHorizontal: 12, color: palette.ink, fontSize: 12 }, vesselNameCell: { width: 150, fontWeight: '700' }, numericCell: { width: 90, textAlign: 'right' }, purchaseHeaderCell: { paddingVertical: 12 }, purchaseHeaderText: { color: palette.muted, fontSize: 11, fontWeight: '800' }, purchaseCash: { color: palette.muted, fontSize: 12, paddingHorizontal: 24, paddingBottom: 8 }, name: { color: palette.ink, fontSize: 16, fontWeight: '800' }, meta: { color: palette.muted, fontSize: 11, marginTop: 4 }, purchaseHint: { color: palette.muted, fontSize: 10, marginTop: 5, marginBottom: 8 }, empty: { color: palette.muted, fontSize: 12, marginBottom: 16 },
+  card: { backgroundColor: palette.white, borderRadius: 14, marginBottom: 10 }, label: { color: palette.muted, fontSize: 8, fontWeight: '800', letterSpacing: 1 }, homePortButton: { alignSelf: 'flex-start', marginTop: 10 }, sectionTitle: { color: palette.ink, fontSize: 16, fontWeight: '800', marginTop: 14, marginBottom: 10 }, purchaseHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, purchaseButton: { borderRadius: 9, marginTop: 4 }, purchaseOptions: { maxHeight: 300, paddingHorizontal: 0 }, purchaseTableHeader: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: '#d6e3e0' }, purchaseTableRow: { flexDirection: 'row', alignItems: 'center', minHeight: 50, borderBottomWidth: 1, borderBottomColor: '#e8efed' }, purchaseSelectedRow: { backgroundColor: '#edf1f2', borderLeftWidth: 3, borderLeftColor: '#62747a' }, purchaseDisabledRow: { opacity: 0.65 }, purchaseCell: { paddingHorizontal: 12, color: palette.ink, fontSize: 12 }, vesselNameCell: { width: 150, fontWeight: '700' }, numericCell: { width: 90, textAlign: 'right' }, purchaseHeaderCell: { paddingVertical: 12 }, purchaseHeaderText: { color: palette.muted, fontSize: 11, fontWeight: '800' }, purchaseCash: { color: palette.muted, fontSize: 12, paddingHorizontal: 24, paddingBottom: 8 }, name: { color: palette.ink, fontSize: 16, fontWeight: '800' }, meta: { color: palette.muted, fontSize: 11, marginTop: 4 }, fuelWarning: { color: '#a32f28', fontSize: 11, fontWeight: '800', marginTop: 4 }, purchaseHint: { color: palette.muted, fontSize: 10, marginTop: 5, marginBottom: 8 }, empty: { color: palette.muted, fontSize: 12, marginBottom: 16 },
   speedSliderHeading: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 5 }, speedPercent: { color: palette.ink, fontSize: 18, fontWeight: '800' }, sliderHitArea: { height: 36, justifyContent: 'center', marginHorizontal: 8, marginTop: 5 }, sliderDisabled: { opacity: 0.5 }, sliderRail: { height: 4, borderRadius: 2, backgroundColor: '#d8e2e0' }, sliderFill: { position: 'absolute', left: 0, height: 4, borderRadius: 2, backgroundColor: palette.sea }, sliderTick: { position: 'absolute', width: 2, height: 10, marginLeft: -1, backgroundColor: palette.muted }, sliderThumb: { position: 'absolute', width: 18, height: 18, borderRadius: 9, marginLeft: -9, backgroundColor: palette.white, borderWidth: 3, borderColor: palette.sea, elevation: 2 }, speedPresets: { height: 30, position: 'relative', marginHorizontal: 8, marginTop: 2 }, speedPreset: { position: 'absolute', width: 48, marginLeft: -24, paddingVertical: 5, alignItems: 'center', borderRadius: 12 }, speedPresetSelected: { backgroundColor: palette.paleSea }, speedPresetText: { color: palette.muted, fontSize: 11, fontWeight: '700' }, speedPresetTextSelected: { color: palette.sea }, vesselHeading: { flexDirection: 'row', alignItems: 'center' }, shipIcon: { height: 43, width: 43, borderRadius: 12, justifyContent: 'center', alignItems: 'center' }, shipEmoji: { fontSize: 22 }, vesselName: { flex: 1, marginLeft: 12 }, status: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#8d9898' }, underway: { backgroundColor: '#d79226' },
   detailPanel: { backgroundColor: '#f1f6f5', borderRadius: 11, padding: 13, marginTop: 16 }, value: { color: palette.ink, fontSize: 14, fontWeight: '700', marginTop: 5 }, metrics: { flexDirection: 'row', gap: 12, marginTop: 14 }, metric: { flex: 1 }, metricValue: { color: palette.ink, fontSize: 13, fontWeight: '700', marginTop: 5 }, deliveryStatus: { borderRadius: 9, padding: 10, marginTop: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, onTime: { backgroundColor: '#e5f4e9' }, late: { backgroundColor: '#fae9e6' }, deliveryStatusText: { color: palette.ink, fontSize: 11, fontWeight: '800' }, deliveryDay: { color: palette.ink, fontSize: 10 }, cargoPanel: { borderTopWidth: 1, borderTopColor: '#e8efed', marginTop: 16, paddingTop: 14 }, button: { borderRadius: 10, marginTop: 16 },
 });

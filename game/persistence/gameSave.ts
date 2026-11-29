@@ -62,9 +62,10 @@ function isCountryEconomyRecord(value: unknown): boolean {
   const economies = value as Record<string, unknown>;
   const countries = [...new Set(PORTS.map((port) => port.country))];
   return countries.every((country) => {
-    const economy = economies[country] as { wealth?: unknown; goodsRatios?: unknown } | undefined;
+    const economy = economies[country] as { wealth?: unknown; netExporter?: unknown; goodsRatios?: unknown } | undefined;
     return !!economy && typeof economy === 'object'
       && typeof economy.wealth === 'number' && Number.isFinite(economy.wealth)
+      && typeof economy.netExporter === 'boolean'
       && isGoodsRatioRecord(economy.goodsRatios);
   });
 }
