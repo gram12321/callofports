@@ -1,5 +1,5 @@
 import { GAME_DAYS_PER_MONTH, GAME_DAYS_PER_YEAR, GAME_HOURS_PER_DAY } from './timeConstants';
-import type { FinancePeriod } from '../finance/financeCalculations';
+import type { FinancePeriod } from '../finance/financeTypes';
 
 export function getGameDayNumber(hours: number): number {
   return Math.floor(hours / GAME_HOURS_PER_DAY) + 1;

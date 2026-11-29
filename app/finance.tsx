@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SegmentedButtons, Surface, Text } from 'react-native-paper';
-import { calculateFinanceSummary, type FinancePeriod } from '../game/core/finance/financeCalculations';
+import { calculateFinanceSummary } from '../game/core/finance/financeCalculations';
+import type { FinancePeriod } from '../game/core/finance/financeTypes';
 import { calculateCompanyEquity } from '../game/core/finance/financeQueries';
 import { getFinancePeriodNumber, getGameCalendarDate } from '../game/core/time/timeQueries';
 import type { FinanceTransaction } from '../game/core/gameTypes';

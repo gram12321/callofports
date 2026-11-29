@@ -1,6 +1,22 @@
 import { PORTS } from '../port/portConstants';
+import { COUNTRY_DEFINITIONS } from '../country/countryConstants';
 import { rescheduleOffers } from '../cargo/cargoEconomy';
 import type { CountryEconomy, GameState, PortEconomy, PortId } from '../gameTypes';
+
+export function initialPortEconomy(): Record<PortId, PortEconomy> {
+  return Object.fromEntries(PORTS.map((port) => [port.id, {
+    size: port.size,
+    incomingRatio: port.incomingRatio,
+    goodsRatios: { ...port.initialGoodsRatios },
+  }])) as Record<PortId, PortEconomy>;
+}
+
+export function initialCountryEconomy(): Record<string, CountryEconomy> {
+  return Object.fromEntries([...new Set(PORTS.map((port) => port.country))].map((country) => [country, {
+    ...COUNTRY_DEFINITIONS[country],
+    goodsRatios: { ...COUNTRY_DEFINITIONS[country].goodsRatios },
+  }]));
+}
 
 export function setPortEconomy(state: GameState, portId: PortId, economy: PortEconomy): GameState {
   const previous = state.portEconomy[portId];

@@ -1,7 +1,6 @@
 import {
   CARGO_TYPES,
   DISTANCE_PAYOUT_RATE,
-  COUNTRY_DEFINITIONS,
   INITIAL_OFFER_SCALE,
   INITIAL_RANDOM_SEED,
   MIN_CARGO_DISTANCE_KM,
@@ -17,27 +16,12 @@ import {
   OFFER_VARIATION_MIN,
   PORTS,
 } from '../gameConstants';
-import type { CargoOffer, CountryEconomy, GameState, PortEconomy, PortId } from '../gameTypes';
+import type { CargoOffer, GameState, PortId } from '../gameTypes';
 import { getCargoOfferExpiryHours } from './cargoQueries';
 
 function nextRandom(seed: number): { value: number; seed: number } {
   const nextSeed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   return { value: nextSeed / 0x1_0000_0000, seed: nextSeed };
-}
-
-export function initialPortEconomy(): Record<PortId, PortEconomy> {
-  return Object.fromEntries(PORTS.map((port) => [port.id, {
-    size: port.size,
-    incomingRatio: port.incomingRatio,
-    goodsRatios: { ...port.initialGoodsRatios },
-  }])) as Record<PortId, PortEconomy>;
-}
-
-export function initialCountryEconomy(): Record<string, CountryEconomy> {
-  return Object.fromEntries([...new Set(PORTS.map((port) => port.country))].map((country) => [country, {
-    ...COUNTRY_DEFINITIONS[country],
-    goodsRatios: { ...COUNTRY_DEFINITIONS[country].goodsRatios },
-  }]));
 }
 
 function expectedDailyOfferRate(state: Pick<GameState, 'portEconomy' | 'countryEconomy'>, portId: PortId): number {
@@ -118,11 +102,11 @@ function createOffer(state: Pick<GameState, 'routes' | 'portEconomy' | 'countryE
   const distanceRoll = normalRoll(seed);
   seed = distanceRoll.seed;
   const targetDistance = OFFER_DISTANCE_MEDIAN_KM * Math.exp(OFFER_DISTANCE_LOG_SIGMA * distanceRoll.value);
-  const nearestDistanceDifference = Math.min(...destinations.map(({ route }) => Math.abs(Math.log(route.distanceKm / targetDistance))));
   const nearestRoutes = destinations
-    .map((candidate) => ({ ...candidate, difference: Math.abs(Math.log(candidate.route.distanceKm / targetDistance)) }))
-    .filter((candidate) => candidate.difference <= nearestDistanceDifference + 0.1);
-  const chosenRoute = weightedChoice(nearestRoutes, nearestRoutes.map(({ destination }) => state.portEconomy[destination.id].size * state.countryEconomy[destination.country].wealth * state.portEconomy[destination.id].incomingRatio), seed);
+    .map((candidate) => ({ ...candidate, difference: Math.abs(Math.log(candidate.route.distanceKm / targetDistance)) }));
+  const nearestDistanceDifference = nearestRoutes.reduce((minimum, candidate) => Math.min(minimum, candidate.difference), Infinity);
+  const selectedRoutes = nearestRoutes.filter((candidate) => candidate.difference <= nearestDistanceDifference + 0.1);
+  const chosenRoute = weightedChoice(selectedRoutes, selectedRoutes.map(({ destination }) => state.portEconomy[destination.id].size * state.countryEconomy[destination.country].wealth * state.portEconomy[destination.id].incomingRatio), seed);
   seed = chosenRoute.seed;
   if (!chosenRoute.item) return { seed };
 

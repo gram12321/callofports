@@ -1,5 +1,6 @@
 import { INITIAL_RANDOM_SEED, PORTS, STARTING_CASH } from './gameConstants';
-import { createOffers, initialCountryEconomy, initialOfferCounts, initialOfferSchedule, initialPortEconomy } from './cargo/cargoEconomy';
+import { createOffers, initialOfferCounts, initialOfferSchedule } from './cargo/cargoEconomy';
+import { initialCountryEconomy, initialPortEconomy } from './economy/economyOperations';
 import type { GameState, PortId, RouteCatalog } from './gameTypes';
 
 export function createNewGame(routes: RouteCatalog): GameState {
