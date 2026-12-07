@@ -26,6 +26,17 @@ Put newest entries immediately below these instructions, in reverse chronologica
 - Relevant limitations or follow-up notes.
 ```
 
+## Version unversioned - Document offer generation balance
+**Date:** 2026-12-08 | **Commit(s):** planned `Document offer generation balance` | **Stats:** +4 / -3 (excluding log changes)
+
+### Summary
+- Record why the wealth multiplier is kept and clarify that halving market volume remains an unresolved balance decision.
+- Explain the daily-rate interpretation and the current Rotterdam example in the gameplay rules.
+
+### Changes
+- `docs/WorkingDocs/design.md` - preserve the intended wealth baseline and record the open offer-volume balance question.
+- `docs/WorkingDocs/gameflow.md` - document the current formula, exponential arrival schedule, and example rate.
+
 ## Version 0.0016 - Vessel operations and Shippedia
 **Date:** 2026-12-08 | **Commit(s):** `6202dfb`; merge source `agents/lets-give-the-vessels-a-need-for-fuel` | **Stats:** +2,180 / -599 (excluding this log entry)
 

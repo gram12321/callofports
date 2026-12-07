@@ -15,6 +15,7 @@ This document records confirmed direction and open questions. It does not specif
 - Resetting game progress keeps the company name and home port, and does not repeat first-launch onboarding on that device.
 - Finance reports use 30-day months and 360-day years. Vessels depreciate linearly over their configured useful life.
 - Vessel condition reduces maximum speed and wears only while sailing. Wear is faster near full condition, relatively steady in the middle, accelerates at low condition, and increases above the common cruise speed. Structural condition gradually limits the maximum attainable condition, deteriorating faster when a vessel is poorly maintained; show the attainable maximum without exposing the underlying structural value. All ports offer maintenance toward a player-selected automatic target, limited by available cash. Warn about low condition and maintenance shortfalls. Prestige, cargo restrictions, breakdowns, and dry docks are future possibilities, not current features.
+- Offer-generation wealth scaling is intentional: `2 * country.wealth` makes wealth `0.5` neutral, `1` double the offer rate, and `0` stop generation. Preserve this meaning; removing the factor of two would change the agreed wealth baseline. A separate base offer-generation multiplier is not wanted.
 
 ## Code ownership boundaries
 
@@ -26,4 +27,4 @@ This document records confirmed direction and open questions. It does not specif
 
 ## Open design questions
 
-Automatic port and country economy progression and Android map integration remain open. Current behavior is recorded in [gameflow.md](gameflow.md).
+Automatic port and country economy progression and Android map integration remain open. Reducing the current offer volume to roughly half is also unresolved: the existing dimensionless port, wealth, and trade-share values are interpreted as an offers-per-day rate, and no new balance change has been approved. Any tuning should preserve the wealth meaning above. Current behavior is recorded in [gameflow.md](gameflow.md).
