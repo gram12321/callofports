@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calculateFinanceSummary } from './financeCalculations';
-import { VESSEL_USEFUL_LIFE_HOURS } from './gameConstants';
-import { addCash, buyVessel, createNewGame, setHomePort } from './gameRules';
+import { calculateFinanceSummary } from '../../game/core/finance/financeCalculations';
+import { VESSEL_USEFUL_LIFE_HOURS } from '../../game/core/gameConstants';
+import { addCash, buyVessel, createNewGame, setHomePort } from '../../game/core/index';
 
 test('cash flows reconcile after admin capital and a vessel purchase', () => {
   let state = createNewGame({});

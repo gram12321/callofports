@@ -1,6 +1,6 @@
 ﻿import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatCompactNumber, formatEurCents, formatNumber, formatPercent, formatRatio, formatScore } from './numberFormat';
+import { formatCompactNumber, formatEurCents, formatNumber, formatPercent, formatRatio, formatScore } from '../../shared/numberFormat';
 
 test('formats EU decimal and grouping separators deterministically', () => {
   assert.equal(formatNumber(1234567.5), '1.234.568');

@@ -1,6 +1,6 @@
 ﻿import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatDurationHours } from './durationFormat';
+import { formatDurationHours } from '../../shared/durationFormat';
 
 test('duration rounds elapsed time up to a whole minute', () => {
   assert.equal(formatDurationHours(0), '0m');

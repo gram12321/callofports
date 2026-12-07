@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, Text, TextInput } from 'react-native-paper';
 import { useGameStore } from '../game/state/useGameStore';
+import { isValidCashAddition } from '../game/core/finance/financeOperations';
 import { formatEuro } from '../shared/numberFormat';
 import { isAdminDashboardAvailable } from '../ui/adminAccess';
 
@@ -13,7 +14,7 @@ export default function AdminScreen() {
   const addCash = useGameStore((state) => state.addCash);
   const [amount, setAmount] = useState('100000');
   const parsedAmount = Number(amount);
-  const validAmount = Number.isSafeInteger(parsedAmount) && parsedAmount > 0 && Number.isSafeInteger(cash + parsedAmount);
+  const validAmount = isValidCashAddition(cash, parsedAmount);
 
   if (!isAdminDashboardAvailable()) return null;
 

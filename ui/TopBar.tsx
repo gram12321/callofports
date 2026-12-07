@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Avatar, Icon, Menu, Snackbar, Text } from 'react-native-paper';
 import { useGameStore } from '../game/state/useGameStore';
+import { getGameClockParts } from '../game/core/time/timeQueries';
 import { formatEuro, formatNumber } from '../shared/numberFormat';
 import { isAdminDashboardAvailable } from './adminAccess';
 
@@ -12,10 +13,10 @@ type TopBarProps = {
 };
 
 function formatGameClock(hours: number): string {
-  const day = Math.floor(hours / 24) + 1;
-  const hour = Math.floor(hours % 24).toString().padStart(2, '0');
-  const minute = Math.floor((hours % 1) * 60).toString().padStart(2, '0');
-  return `DAY ${formatNumber(day, { fractionDigits: 0 })} · ${hour}:${minute}`;
+  const clock = getGameClockParts(hours);
+  const hour = clock.hour.toString().padStart(2, '0');
+  const minute = clock.minute.toString().padStart(2, '0');
+  return `DAY ${formatNumber(clock.day, { fractionDigits: 0 })} · ${hour}:${minute}`;
 }
 
 export function TopBar({ cash, elapsedGameHours }: TopBarProps) {
@@ -37,16 +38,17 @@ export function TopBar({ cash, elapsedGameHours }: TopBarProps) {
           </Pressable>
         }>
           <Menu.Item leadingIcon="account" title="Profile" onPress={() => { setMenuVisible(false); router.push('/profile'); }} />
+          <Menu.Item leadingIcon="book-open-page-variant" title="Shippedia" onPress={() => { setMenuVisible(false); router.push('/shippedia'); }} />
           {isAdminDashboardAvailable() && <Menu.Item leadingIcon="tools" title="Admin dashboard" onPress={() => { setMenuVisible(false); router.push('/admin'); }} />}
           <Menu.Item leadingIcon="chart-box-outline" title="Statistics" onPress={() => { setPlaceholder('Statistics'); setMenuVisible(false); }} />
           <Menu.Item leadingIcon="trophy-outline" title="Achievements" onPress={() => { setPlaceholder('Achievements'); setMenuVisible(false); }} />
         </Menu>
         {width >= 600 && <View style={styles.brand}><Icon source="anchor" size={20} color="#0b7776" /><Text style={styles.brandText}>CALL OF PORTS</Text></View>}
         <View style={styles.stats}>
-          <View style={styles.badge}>
+          <Pressable style={styles.badge} accessibilityRole="button" accessibilityLabel={`Open Finance. Balance ${formatEuro(cash)}`} onPress={() => router.push('/finance')}>
             <Text style={styles.caption}>CASH</Text>
             <Text style={styles.value} numberOfLines={1}>{formatEuro(cash)}</Text>
-          </View>
+          </Pressable>
           <View style={styles.badge}>
             <Text style={styles.caption}>SIM TIME</Text>
             <Text style={styles.timeValue} numberOfLines={1}>{formatGameClock(elapsedGameHours)}</Text>

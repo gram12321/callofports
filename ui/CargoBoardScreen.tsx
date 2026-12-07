@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Link } from 'expo-router';
-import { Button } from 'react-native-paper';
-import { PORTS } from '../game/core/gameConstants';
+import { Button, Dialog, Portal, Text } from 'react-native-paper';
+import { PORTS, VESSEL_TYPES } from '../game/core/gameConstants';
 import type { PortId } from '../game/core/gameTypes';
+import { canVesselLoadCargo } from '../game/core/cargo/cargoQueries';
 import { useGameStore } from '../game/state/useGameStore';
 import { GameplayMap } from '../map/GameplayMap';
 import { CargoBoard } from './CargoBoard';
@@ -16,23 +17,30 @@ export default function CargoBoardScreen() {
   const homePort = useGameStore((state) => state.homePort);
   const elapsedGameHours = useGameStore((state) => state.elapsedGameHours);
   const takeCargo = useGameStore((state) => state.takeCargo);
+  const setDestination = useGameStore((state) => state.setDestination);
+  const [destinationVesselId, setDestinationVesselId] = useState<string | null>(null);
   const [portFilter, setPortFilter] = useState<PortFilter>('current');
+  const [destinationFilter, setDestinationFilter] = useState<PortId | 'all'>('all');
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
-  const availablePortIds = useMemo(() => new Set(vessels.filter((vessel) => !vessel.activeCargo && vessel.voyageHoursRemaining === null).map((vessel) => vessel.portId)), [vessels]);
+  const availablePortIds = useMemo(() => new Set(vessels.filter((vessel) => canVesselLoadCargo(vessel, VESSEL_TYPES.find((type) => type.id === vessel.typeId)!.capacityTons)).map((vessel) => vessel.portId)), [vessels]);
   const visibleOffers = useMemo(() => {
+    const destinationOffers = destinationFilter === 'all' ? offers : offers.filter((offer) => offer.destination === destinationFilter);
     if (portFilter === 'current') {
       const filterPorts = availablePortIds.size ? availablePortIds : homePort ? new Set([homePort]) : null;
-      return filterPorts ? offers.filter((offer) => filterPorts.has(offer.origin)) : offers;
+      return filterPorts ? destinationOffers.filter((offer) => filterPorts.has(offer.origin)) : destinationOffers;
     }
-    if (portFilter === 'all') return offers;
-    return offers.filter((offer) => offer.origin === portFilter);
-  }, [availablePortIds, homePort, offers, portFilter]);
+    if (portFilter === 'all') return destinationOffers;
+    return destinationOffers.filter((offer) => offer.origin === portFilter);
+  }, [availablePortIds, homePort, offers, portFilter, destinationFilter]);
   const selectedOffer = visibleOffers.find((offer) => offer.id === selectedOfferId) ?? null;
 
   return <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
     <Link href="/" asChild><Button mode="text" icon="arrow-left" contentStyle={styles.backButton}>Home</Button></Link>
     <GameplayMap offers={visibleOffers} selectedOffer={selectedOffer} />
-    <CargoBoard portFilter={portFilter} onChangePortFilter={setPortFilter} selectedOfferId={selectedOfferId} onSelectOffer={setSelectedOfferId} offers={visibleOffers} vessels={vessels} elapsedGameHours={elapsedGameHours} onAccept={takeCargo} />
+    <Text variant="titleMedium">Set a vessel destination</Text>
+    <ScrollView horizontal>{vessels.filter((vessel) => vessel.voyageHoursRemaining === null).map((vessel) => <Button key={vessel.id} mode="outlined" onPress={() => setDestinationVesselId(vessel.id)}>{VESSEL_TYPES.find((type) => type.id === vessel.typeId)?.name} {vessel.id.split('-')[1]}</Button>)}</ScrollView>
+    <Portal><Dialog visible={destinationVesselId !== null} onDismiss={() => setDestinationVesselId(null)}><Dialog.Title>Choose destination</Dialog.Title><Dialog.ScrollArea style={{ maxHeight: 300 }}><ScrollView>{PORTS.filter((port) => port.id !== vessels.find((vessel) => vessel.id === destinationVesselId)?.portId).map((port) => <Button key={port.id} onPress={() => { if (destinationVesselId) setDestination(destinationVesselId, port.id); setDestinationVesselId(null); }}>{port.city}</Button>)}</ScrollView></Dialog.ScrollArea><Dialog.Actions><Button onPress={() => setDestinationVesselId(null)}>Cancel</Button></Dialog.Actions></Dialog></Portal>
+    <CargoBoard destinationFilter={destinationFilter} onChangeDestinationFilter={setDestinationFilter} portFilter={portFilter} onChangePortFilter={setPortFilter} selectedOfferId={selectedOfferId} onSelectOffer={setSelectedOfferId} offers={visibleOffers} vessels={vessels} elapsedGameHours={elapsedGameHours} onAccept={takeCargo} />
   </ScrollView>;
 }
 

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CARGO_TYPES, PORTS } from './gameConstants';
-import { advanceTime, createNewGame } from './gameRules';
-import { bundledPortRoutes } from '../navigation/bundledPortRoutes';
+import { CARGO_TYPES, PORTS } from '../../game/core/gameConstants';
+import { advanceTime, createNewGame } from '../../game/core/index';
+import { bundledPortRoutes } from '../../game/navigation/bundledPortRoutes';
 
 test('reports available offers by port, accounting for generation and expiry', () => {
   const initial = createNewGame(bundledPortRoutes);

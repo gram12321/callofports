@@ -6,7 +6,7 @@ This page inventories the current checkout and its supplementary commands. Produ
 
 | Area | Location | Contents |
 |---|---|---|
-| App routes | `app/` | Expo Router screens and layout. See [gameflow.md](gameflow.md) for implemented behavior. |
+| App routes | `app/` | Expo Router screens and layout, including vessel management and Shippedia. See [gameflow.md](gameflow.md) for implemented behavior. |
 | Game rules | `game/core/` | Typed game state, deterministic rules, and calculations. |
 | Runtime state | `game/state/` | Zustand game store and commands. |
 | Local saves | `game/persistence/` | Expo SQLite and browser localStorage adapters. |

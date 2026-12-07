@@ -26,6 +26,25 @@ Put newest entries immediately below these instructions, in reverse chronologica
 - Relevant limitations or follow-up notes.
 ```
 
+## Version 0.0016 - Vessel operations and Shippedia
+**Date:** 2026-12-08 | **Commit(s):** `6202dfb`; merge source `agents/lets-give-the-vessels-a-need-for-fuel` | **Stats:** +2,180 / -599 (excluding this log entry)
+
+### Summary
+- Expanded vessel operations with weight-aware sailing, fuel use and paid refuelling, mayday recovery, and condition-based maintenance.
+- Added Shippedia as an in-game guide to current rules and reorganized core logic around domain ownership.
+
+### Changes
+- `game/core/vessel/`, `game/core/voyage/`, `game/core/fuel/`, `game/core/simulation/`, `game/persistence/gameSave.ts`, and `game/state/useGameStore.ts` - implement vessel weight, speed and fuel calculations, fuel pricing, voyage progress, mayday recovery, wear, and maintenance state.
+- `app/vessels.tsx`, `ui/TopBar.tsx`, and `app/_layout.tsx` - expose vessel operations, finance navigation, and Shippedia navigation.
+- **NEW FILE:** `app/shippedia.tsx` - add a searchable, expandable in-game reference.
+- **NEW FILE:** `ui/shippediaContent.ts` - derive Shippedia explanations and game figures from current constants.
+- **NEW FILE:** `game/core/vessel/vesselWear.ts` - calculate sailing wear and structural condition.
+- **NEW FILE:** `game/core/vessel/maintenanceOperations.ts` and `game/core/vessel/maintenanceConstants.ts` - calculate affordable repair costs and apply vessel maintenance.
+- `game/core/`, `tests/`, `docs/WorkingDocs/design.md`, and `docs/WorkingDocs/gameflow.md` - organize domain modules and tests, and record the implemented rules.
+
+### Notes
+- Android layout and interaction have not been verified on a device or emulator.
+
 ## Version unversioned - Clean up documentation ownership
 **Date:** 2026-11-28 | **Commit(s):** planned `Clean up documentation ownership` | **Stats:** +57 / -74 (excluding log changes)
 

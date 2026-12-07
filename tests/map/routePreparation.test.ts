@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bundledPortRoutes } from '../game/navigation/bundledPortRoutes';
-import { distanceKm } from '../game/navigation/navigation';
-import { isCompletePortRouteCatalog } from '../game/navigation/portRoutes';
+import { bundledPortRoutes } from '../../game/navigation/bundledPortRoutes';
+import { distanceKm } from '../../game/navigation/navigation';
+import { isCompletePortRouteCatalog } from '../../game/navigation/portRoutes';
 
 test('bundled network routes cover the current ports in both directions', () => {
   assert.equal(isCompletePortRouteCatalog(bundledPortRoutes), true);
