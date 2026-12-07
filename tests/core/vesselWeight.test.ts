@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { VESSEL_TYPES } from '../../game/core/gameConstants';
-import { calculateVesselFuelLitersPerKm, calculateVesselSpeedKmh, calculateVesselWeightTons } from '../../game/core/voyage/voyageCalculations';
+import { calculateConditionAwareVoyageDurationHours, calculateSailingDistanceKm, calculateVesselFuelLitersPerKm, calculateVesselSpeedKmh, calculateVesselWeightTons } from '../../game/core/voyage/voyageCalculations';
 import { advanceTime, buyVessel, createNewGame, setHomePort, setVesselSpeed, startVoyage } from '../../game/core/index';
 import type { CargoOffer } from '../../game/core/gameTypes';
 
@@ -30,13 +30,13 @@ test('departure, underway speed changes and fuel burn use the same loaded weight
   const type = VESSEL_TYPES[0];
   const vesselId = state.vessels[0].id;
   state = startVoyage(state, vesselId);
-  assert.equal(state.vessels[0].voyageHoursRemaining, 1000 / calculateVesselSpeedKmh(type, [cargo], 1));
+  assert.equal(state.vessels[0].voyageHoursRemaining, calculateConditionAwareVoyageDurationHours(type, [cargo], 1, 1, 1, 1000));
   state = setVesselSpeed(state, vesselId, 0.5);
-  const speed = calculateVesselSpeedKmh(type, [cargo], 0.5);
-  assert.equal(state.vessels[0].voyageHoursRemaining, 1000 / speed);
+  assert.equal(state.vessels[0].voyageHoursRemaining, calculateConditionAwareVoyageDurationHours(type, [cargo], 0.5, 1, 1, 1000));
   state = advanceTime(state, 1);
-  assert.ok(Math.abs(state.vessels[0].voyageDistanceRemainingKm! - (1000 - speed)) < 1e-9);
-  assert.ok(Math.abs(state.vessels[0].fuelLiters - (30_000 - speed * calculateVesselFuelLitersPerKm(type, [cargo], 0.5))) < 1e-9);
+  const distanceTravelled = calculateSailingDistanceKm(type, [cargo], 0.5, 1, 1, 1);
+  assert.ok(Math.abs(state.vessels[0].voyageDistanceRemainingKm! - (1000 - distanceTravelled)) < 1e-9);
+  assert.ok(Math.abs(state.vessels[0].fuelLiters - (30_000 - distanceTravelled * calculateVesselFuelLitersPerKm(type, [cargo], 0.5))) < 1e-9);
 });
 
 test('loaded weight affects the fuel needed to depart', () => {

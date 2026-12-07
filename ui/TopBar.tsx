@@ -38,6 +38,7 @@ export function TopBar({ cash, elapsedGameHours }: TopBarProps) {
           </Pressable>
         }>
           <Menu.Item leadingIcon="account" title="Profile" onPress={() => { setMenuVisible(false); router.push('/profile'); }} />
+          <Menu.Item leadingIcon="book-open-page-variant" title="Shippedia" onPress={() => { setMenuVisible(false); router.push('/shippedia'); }} />
           {isAdminDashboardAvailable() && <Menu.Item leadingIcon="tools" title="Admin dashboard" onPress={() => { setMenuVisible(false); router.push('/admin'); }} />}
           <Menu.Item leadingIcon="chart-box-outline" title="Statistics" onPress={() => { setPlaceholder('Statistics'); setMenuVisible(false); }} />
           <Menu.Item leadingIcon="trophy-outline" title="Achievements" onPress={() => { setPlaceholder('Achievements'); setMenuVisible(false); }} />

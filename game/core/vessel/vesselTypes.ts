@@ -11,6 +11,9 @@ export type Vessel = {
   purchasedAtHours: number;
   fuelLiters: number;
   speedRatio: number;
+  condition: number;
+  structuralCondition: number;
+  maintenanceTarget: number;
   voyageDistanceRemainingKm: number | null;
   maydayDiversion: { portId: PortId; startPoint: { lat: number; lon: number }; distanceKm: number } | null;
   portId: PortId;

@@ -26,6 +26,9 @@ function isVessel(value: unknown): boolean {
   const type = VESSEL_TYPES.find((item) => item.id === vessel.typeId);
   return !!type && typeof vessel.fuelLiters === 'number' && Number.isFinite(vessel.fuelLiters) && vessel.fuelLiters >= 0 && vessel.fuelLiters <= type.fuelCapacityLiters
     && typeof vessel.speedRatio === 'number' && Number.isFinite(vessel.speedRatio) && vessel.speedRatio >= VESSEL_MIN_SPEED_RATIO && vessel.speedRatio <= VESSEL_MAX_SPEED_RATIO
+    && typeof vessel.structuralCondition === 'number' && Number.isFinite(vessel.structuralCondition) && vessel.structuralCondition >= 0 && vessel.structuralCondition <= 1
+    && typeof vessel.condition === 'number' && Number.isFinite(vessel.condition) && vessel.condition >= 0 && vessel.condition <= vessel.structuralCondition
+    && typeof vessel.maintenanceTarget === 'number' && Number.isFinite(vessel.maintenanceTarget) && vessel.maintenanceTarget >= 0 && vessel.maintenanceTarget <= 1
     && (vessel.voyageDistanceRemainingKm === null || (typeof vessel.voyageDistanceRemainingKm === 'number' && Number.isFinite(vessel.voyageDistanceRemainingKm) && vessel.voyageDistanceRemainingKm >= 0))
     && (vessel.voyageHoursRemaining === null) === (vessel.voyageDistanceRemainingKm === null)
     && (vessel.maydayDiversion === null || (!!vessel.maydayDiversion && typeof vessel.maydayDiversion === 'object' && PORTS.some((port) => port.id === vessel.maydayDiversion?.portId) && typeof vessel.maydayDiversion.distanceKm === 'number' && Number.isFinite(vessel.maydayDiversion.distanceKm) && vessel.maydayDiversion.distanceKm >= 0 && Number.isFinite(vessel.maydayDiversion.startPoint?.lat) && Number.isFinite(vessel.maydayDiversion.startPoint?.lon)))

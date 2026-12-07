@@ -6,6 +6,7 @@ export * from './finance/financeOperations';
 export * from './finance/financeCalculations';
 export * from './fuel/fuelCalculations';
 export * from './vessel/vesselOperations';
+export * from './vessel/maintenanceOperations';
 export * from './voyage/voyageCalculations';
 export * from './economy/economyOperations';
 export * from './cargo/cargoOperations';

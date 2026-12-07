@@ -5,3 +5,4 @@ export * from './fuel/fuelConstants';
 export * from './port/portConstants';
 export * from './time/timeConstants';
 export * from './vessel/vesselConstants';
+export * from './vessel/maintenanceConstants';

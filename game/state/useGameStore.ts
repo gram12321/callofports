@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { completeWelcome, updateCompanyName } from '../core/company/companyOperations';
-import { acceptCargo, acknowledgeMayday, addCash, advanceTime, buyVessel, createNewGame, deliverExpiredCargo, dumpExpiredCargo, refuelVessel, setVesselDestination, setCountryEconomy, setHomePort, setPortEconomy, setVesselSpeed, startVoyage } from '../core';
+import { acceptCargo, acknowledgeMayday, addCash, advanceTime, buyVessel, createNewGame, deliverExpiredCargo, dumpExpiredCargo, refuelVessel, setVesselDestination, setCountryEconomy, setHomePort, setPortEconomy, setVesselSpeed, setVesselMaintenanceTarget, startVoyage } from '../core';
 import type { CountryEconomy, GameState, PortEconomy, PortId, VesselTypeId } from '../core/gameTypes';
 import { bundledPortRoutes } from '../navigation/bundledPortRoutes';
 import { clearGameSave, loadGameSave, saveGame } from '../persistence/gameSave';
@@ -19,6 +19,7 @@ type GameStore = Omit<GameState, 'notice'> & {
   setDestination: (vesselId: string, destination: PortId) => void;
   depart: (vesselId: string) => void;
   refuel: (vesselId: string, targetRatio: number) => void;
+  setVesselMaintenanceTarget: (vesselId: string, targetRatio: number) => void;
   deliverExpiredCargo: (vesselId: string, cargoId: string) => void;
   dumpExpiredCargo: (vesselId: string, cargoId: string) => void;
   setVesselSpeed: (vesselId: string, speedRatio: number) => void;
@@ -51,6 +52,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
   takeCargo: (offerId, vesselId, amountTons) => set((state) => presentGameState(acceptCargo(state, offerId, vesselId, amountTons))),
   setDestination: (vesselId, destination) => set((state) => presentGameState(setVesselDestination(state, vesselId, destination))),
   refuel: (vesselId, targetRatio) => set((state) => presentGameState(refuelVessel(state, vesselId, targetRatio))),
+  setVesselMaintenanceTarget: (vesselId, targetRatio) => set((state) => presentGameState(setVesselMaintenanceTarget(state, vesselId, targetRatio))),
   deliverExpiredCargo: (vesselId, cargoId) => set((state) => presentGameState(deliverExpiredCargo(state, vesselId, cargoId))),
   dumpExpiredCargo: (vesselId, cargoId) => set((state) => presentGameState(dumpExpiredCargo(state, vesselId, cargoId))),
   setVesselSpeed: (vesselId, speedRatio) => set((state) => presentGameState(setVesselSpeed(state, vesselId, speedRatio))),

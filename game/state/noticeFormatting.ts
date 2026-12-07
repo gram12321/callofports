@@ -5,6 +5,10 @@ import { formatDurationHours } from '../../shared/durationFormat';
 
 export function formatGameNotice(notice: GameNotice): string {
   if (typeof notice === 'string') return notice;
+  if (notice.kind === 'simulation-events') {
+    const warnings = notice.warnings.map((warning) => `${warning.level === 'critical' ? 'Critical' : 'Low'} condition: ${warning.vesselName} is at ${formatNumber(warning.condition * 100, { fractionDigits: 0 })}%.`).join(' ');
+    return [warnings, formatGameNotice(notice.notice)].filter(Boolean).join(' ');
+  }
   switch (notice.kind) {
     case 'that-vessel-is-no-longer-available': return 'That vessel is no longer available.';
     case 'choose-a-vessel-that-is-in-port': return 'Choose a vessel that is in port.';
@@ -19,6 +23,12 @@ export function formatGameNotice(notice: GameNotice): string {
     case 'choose-your-home-port-then-buy-your-first-vessel': return 'Choose your home port, then buy your first vessel.';
     case 'choose-a-home-port-before-buying-a-vessel': return 'Choose a home port before buying a vessel.';
     case 'refuelling-is-only-available-in-port': return 'Refuelling is only available in port.';
+    case 'maintenance-is-only-available-in-port': return 'Maintenance is only available in port.';
+    case 'vessel-already-maintained': return `${notice.vesselName} is already at its maintenance target.`;
+    case 'maintenance-unaffordable': return `Not enough cash for maintenance. The full repair costs ${formatEuro(notice.cost)}.`;
+    case 'maintenance-partial': return `${notice.vesselName} received partial maintenance to ${formatNumber(notice.condition * 100, { fractionDigits: 0 })}% for ${formatEuro(notice.cost)}.`;
+    case 'maintenance-complete': return `${notice.vesselName} maintained to ${formatNumber(notice.condition * 100, { fractionDigits: 0 })}% for ${formatEuro(notice.cost)}.`;
+    case 'vessel-condition-warning': return `${notice.level === 'critical' ? 'Critical condition' : 'Low condition'}: ${notice.vesselName} is at ${formatNumber(notice.condition * 100, { fractionDigits: 0 })}%.`;
     case 'choose-a-destination-while-in-port': return 'Choose a destination while in port.';
     case 'choose-a-different-port-with-an-available-route': return 'Choose a different port with an available route.';
     case 'choose-a-destination-before-departure': return 'Choose a destination before departure.';

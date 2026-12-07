@@ -13,6 +13,13 @@ export type GameNotice = string
   | { kind: 'choose-your-home-port-then-buy-your-first-vessel' }
   | { kind: 'choose-a-home-port-before-buying-a-vessel' }
   | { kind: 'refuelling-is-only-available-in-port' }
+  | { kind: 'maintenance-is-only-available-in-port' }
+  | { kind: 'vessel-already-maintained'; vesselName: string }
+  | { kind: 'maintenance-unaffordable'; cost: number }
+  | { kind: 'maintenance-partial'; vesselName: string; condition: number; target: number; cost: number }
+  | { kind: 'maintenance-complete'; vesselName: string; condition: number; cost: number }
+  | { kind: 'vessel-condition-warning'; vesselName: string; condition: number; level: 'warning' | 'critical' }
+  | { kind: 'simulation-events'; warnings: { vesselName: string; condition: number; level: 'warning' | 'critical' }[]; notice: GameNotice }
   | { kind: 'choose-a-destination-while-in-port' }
   | { kind: 'choose-a-different-port-with-an-available-route' }
   | { kind: 'choose-a-destination-before-departure' }

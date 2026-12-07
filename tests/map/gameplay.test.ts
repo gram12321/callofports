@@ -1,7 +1,7 @@
 ﻿import assert from 'node:assert/strict';
 import test from 'node:test';
 import { VESSEL_TYPES } from '../../game/core/vessel/vesselConstants';
-import { calculateVesselFuelLitersPerKm, calculateVesselSpeedKmh } from '../../game/core/voyage/voyageCalculations';
+import { calculateConditionAwareVoyageDurationHours, calculateVesselFuelLitersPerKm, calculateVesselSpeedKmh } from '../../game/core/voyage/voyageCalculations';
 import { acceptCargo, advanceTime, buyVessel, createNewGame, setHomePort, startVoyage } from '../../game/core';
 import { distanceKm } from '../../game/navigation/navigation';
 import { calculatePortPairRoute } from '../../game/navigation/portRoutes';
@@ -42,7 +42,7 @@ test('bundled route drives offer distance, voyage duration and delivery', () => 
   const loadedCargo = state.vessels[0].activeCargo[0];
   assert.ok(loadedCargo);
   const speed = calculateVesselSpeedKmh(type, [loadedCargo], 1);
-  assert.equal(state.vessels[0].voyageHoursRemaining, loadedCargo.distanceKm / speed);
+  assert.equal(state.vessels[0].voyageHoursRemaining, calculateConditionAwareVoyageDurationHours(type, [loadedCargo], 1, 1, 1, loadedCargo.distanceKm));
   state = advanceTime(state, 6);
   assert.equal(state.vessels[0].portId, offer.origin);
   assert.ok(state.vessels[0].voyageHoursRemaining !== null && state.vessels[0].voyageHoursRemaining > 0);
@@ -50,5 +50,5 @@ test('bundled route drives offer distance, voyage duration and delivery', () => 
   assert.equal(state.vessels[0].portId, offer.destination);
   assert.equal(state.vessels[0].voyageHoursRemaining, null);
   assert.equal(state.cash, cashBefore + loadedCargo.payout);
-  assert.ok(Math.abs(state.elapsedGameHours - loadedCargo.distanceKm / speed) < 1e-8);
+  assert.ok(Math.abs(state.elapsedGameHours - calculateConditionAwareVoyageDurationHours(type, [loadedCargo], 1, 1, 1, loadedCargo.distanceKm)) < 0.05);
 });

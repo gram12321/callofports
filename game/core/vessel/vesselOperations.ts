@@ -1,5 +1,5 @@
 import { MAYDAY_RECOVERY_SPEED_KMH, PORTS, VESSEL_TYPES } from '../gameConstants';
-import { calculateVesselSpeedKmh, calculateVoyageDurationHours } from '../voyage/voyageCalculations';
+import { calculateConditionAwareVoyageDurationHours } from '../voyage/voyageCalculations';
 import { calculateRefuelCost } from '../fuel/fuelCalculations';
 import { calculateRefuelLiters, canAffordVessel } from './vesselQueries';
 import type { GameState, Vessel, VesselTypeId } from '../gameTypes';
@@ -15,6 +15,9 @@ export function buyVessel(state: GameState, typeId: VesselTypeId): GameState {
     purchasedAtHours: state.elapsedGameHours,
     fuelLiters: vesselType.fuelCapacityLiters,
     speedRatio: 1,
+    condition: 1,
+    structuralCondition: 1,
+    maintenanceTarget: 0.9,
     voyageDistanceRemainingKm: null,
     maydayDiversion: null,
     portId: state.homePort,
@@ -44,7 +47,9 @@ export function setVesselSpeed(state: GameState, vesselId: string, speedRatio: n
       speedRatio: normalizedSpeed,
       voyageHoursRemaining: candidate.voyageDistanceRemainingKm === null
         ? candidate.voyageHoursRemaining
-        : calculateVoyageDurationHours(candidate.voyageDistanceRemainingKm, candidate.maydayDiversion ? MAYDAY_RECOVERY_SPEED_KMH : calculateVesselSpeedKmh(type, candidate.activeCargo, normalizedSpeed)),
+        : candidate.maydayDiversion
+          ? candidate.voyageDistanceRemainingKm / MAYDAY_RECOVERY_SPEED_KMH
+          : calculateConditionAwareVoyageDurationHours(type, candidate.activeCargo, normalizedSpeed, candidate.condition, candidate.structuralCondition, candidate.voyageDistanceRemainingKm),
     }),
   };
 }

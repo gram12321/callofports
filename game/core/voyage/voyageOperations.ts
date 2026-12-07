@@ -1,5 +1,5 @@
 import { PORTS, VESSEL_TYPES } from '../gameConstants';
-import { calculateVesselFuelLitersPerKm, calculateVesselSpeedKmh, calculateVoyageDurationHours } from './voyageCalculations';
+import { calculateConditionAwareVoyageDurationHours, calculateVesselFuelLitersPerKm } from './voyageCalculations';
 import { calculateVoyageFuelRequired } from '../vessel/vesselQueries';
 import type { GameState, PortId } from '../gameTypes';
 
@@ -19,6 +19,6 @@ export function startVoyage(state: GameState, vesselId: string): GameState {
   const vesselType = VESSEL_TYPES.find((candidate) => candidate.id === vessel.typeId)!;
   const fuelRequired = calculateVoyageFuelRequired(route.distanceKm, calculateVesselFuelLitersPerKm(vesselType, vessel.activeCargo, vessel.speedRatio));
   if (fuelRequired > vessel.fuelLiters) return { ...state, notice: fuelRequired > vesselType.fuelCapacityLiters ? { kind: 'fuel-range-exceeded' } : { kind: 'insufficient-voyage-fuel' } };
-  const travelHours = calculateVoyageDurationHours(route.distanceKm, calculateVesselSpeedKmh(vesselType, vessel.activeCargo, vessel.speedRatio));
+  const travelHours = calculateConditionAwareVoyageDurationHours(vesselType, vessel.activeCargo, vessel.speedRatio, vessel.condition, vessel.structuralCondition, route.distanceKm);
   return { ...state, vessels: state.vessels.map((candidate) => candidate.id === vesselId ? { ...candidate, maydayDiversion: null, voyageDistanceRemainingKm: route.distanceKm, voyageHoursRemaining: travelHours } : candidate), notice: { kind: 'voyage-started', vesselName: vesselType.name, hours: travelHours } };
 }

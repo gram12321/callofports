@@ -14,6 +14,7 @@ This document records confirmed direction and open questions. It does not specif
 - On first launch, introduce the game and ask the player for a company name and home port. Keep the home port out of the main gameplay UI; manage it from the player profile. Changing it affects future vessel purchases and does not relocate vessels already owned. See [implemented fleet and profile rules](gameflow.md) for vessel stats, cargo handling, and shared-clock behavior.
 - Resetting game progress keeps the company name and home port, and does not repeat first-launch onboarding on that device.
 - Finance reports use 30-day months and 360-day years. Vessels depreciate linearly over their configured useful life.
+- Vessel condition reduces maximum speed and wears only while sailing. Wear is faster near full condition, relatively steady in the middle, accelerates at low condition, and increases above the common cruise speed. Structural condition gradually limits the maximum attainable condition, deteriorating faster when a vessel is poorly maintained; show the attainable maximum without exposing the underlying structural value. All ports offer maintenance toward a player-selected automatic target, limited by available cash. Warn about low condition and maintenance shortfalls. Prestige, cargo restrictions, breakdowns, and dry docks are future possibilities, not current features.
 
 ## Code ownership boundaries
 
